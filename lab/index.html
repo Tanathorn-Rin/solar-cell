@@ -1,0 +1,927 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Solar Cell 3D Lab</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1217);--ink:light-dark(#10131a,#e9ebef);--mute:light-dark(#5a6070,#9ca3af);--rule:light-dark(#e2e4ea,#272c35);--panel:light-dark(#f5f6f8,#161a21);--pru:light-dark(#0b4f8a,#6ea8dc);--car:light-dark(#c1121f,#f0646b);--gold:light-dark(#8f5a00,#e0b84a);--cds:light-dark(#d9a400,#c9a227);--glass:light-dark(#c9d6e0,#3a4756);--metal:light-dark(#8b9099,#6b7280);--czts:light-dark(#8fb0d6,#2f5480);--cts:light-dark(#e2a1a6,#7a3038);--warn:light-dark(#fff4dc,#2b2110);--sun:light-dark(#d9480f,#ff922b)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,"Hiragino Sans","Noto Sans JP","Noto Sans CJK JP",sans-serif}
+html[lang=ja] body{word-break:auto-phrase;line-break:strict}
+button{font:inherit;font-size:14px;min-height:40px;padding:6px 12px;border:1px solid var(--rule);border-radius:9px;background:var(--bg);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--mute)}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--pru);outline-offset:2px}
+input[type=range]{width:100%;height:30px;margin:0;accent-color:var(--pru);cursor:pointer}
+sub{font-size:.72em}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 410px;height:100dvh}
+.stage{position:relative;overflow:hidden;background:radial-gradient(120% 90% at 45% 42%,var(--panel),var(--bg) 70%)}
+.stage>canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.labels{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:1}
+.lbl{font-size:12.5px;font-weight:600;white-space:nowrap;line-height:1.2;text-shadow:0 0 2px var(--bg),0 0 3px var(--bg),0 0 6px var(--bg),0 0 9px var(--bg);transition:opacity .3s}
+.lbl.s{font-size:11.5px;font-weight:500}.lbl.b{font-size:14px;font-weight:700;background:color-mix(in srgb,var(--bg) 84%,transparent);padding:1px 5px;border-radius:6px}
+.lbl.dim{opacity:.15}.lbl.hid{opacity:0}
+.chip{position:absolute;left:12px;top:12px;max-width:calc(100% - 24px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:6px 12px;border-radius:999px;background:color-mix(in srgb,var(--bg) 85%,transparent);border:1px solid var(--rule);font-size:14px;font-weight:600;pointer-events:none;z-index:2}
+.chip b{display:inline-grid;place-items:center;width:1.5em;height:1.5em;border-radius:50%;background:var(--ink);color:var(--bg);font-size:12px;margin-right:6px}
+.viewsw{position:absolute;left:12px;bottom:12px;display:flex;z-index:2}.viewsw button{min-height:36px;padding:4px 12px;font-size:13px;background:color-mix(in srgb,var(--bg) 85%,transparent)}.viewsw button:first-child{border-top-right-radius:0;border-bottom-right-radius:0}.viewsw button:last-child{border-top-left-radius:0;border-bottom-left-radius:0;margin-left:-1px}.viewsw button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}.stage>canvas,.labels{transition:opacity .16s}html[data-v=real] [data-for=energy],html[data-v=energy] [data-for=real]{display:none}.legend .sym{font-style:normal;font-weight:700;text-align:center}.legend .dot-b{width:9px;height:9px;border-radius:50%;background:var(--pru);margin:0 4.5px}.legend .bulb-i{width:12px;height:12px;border-radius:50%;background:#f2c14e;box-shadow:0 0 6px #f2c14e;margin:0 3px}
+.figbar{position:absolute;right:12px;top:12px;display:flex;gap:6px;z-index:2}
+.qe,.qh{position:relative;display:inline-block;flex:none;width:16px;height:16px;box-sizing:border-box;border-radius:50%;border:2px solid;font-size:0;vertical-align:-3px}.qe::before,.qh::before,.qh::after{content:"";position:absolute;left:50%;top:50%;width:8px;height:2px;margin:-1px 0 0 -4px;border-radius:1px;background:currentColor}.qh::after{width:2px;height:8px;margin:-4px 0 0 -1px}.qe{color:var(--pru);background:color-mix(in srgb,var(--pru) 20%,var(--bg))}.qh{color:var(--car);background:color-mix(in srgb,var(--car) 20%,var(--bg))}
+.legend i.qe,.legend i.qh{width:16px;margin:0 1px}
+summary{padding-block:8px}details.how>summary{padding-block:9px;margin-block:-5px}.who a{padding:6px 3px;margin:-6px -3px}
+.cbars{display:grid;gap:9px;margin:10px 0 8px}.cbr{display:grid;gap:3px}.cbh{display:flex;justify-content:space-between;font-weight:600}.cbh .up{color:var(--pru)}.cbh .dn{color:var(--car)}
+.cbb{display:grid;grid-template-columns:4.6em 1fr 7.2em;align-items:center;gap:8px;color:var(--mute)}.cbb i{display:block;height:11px;border-radius:3px;background:color-mix(in srgb,var(--mute) 40%,transparent);transition:width .4s}.cbb.now i{background:var(--ink)}.cbb em{font-style:normal;font-variant-numeric:tabular-nums;color:var(--ink);text-align:right}
+.ab{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:4px 0 8px}.ab button{min-height:34px;padding:4px 14px}.ab button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}.ab span{color:var(--mute)}
+.figlow{position:absolute;left:12px;bottom:12px;display:flex;gap:8px;align-items:center;z-index:2}.figlow .viewsw{position:static}
+.tourbtn{min-height:36px;padding:4px 12px;font-size:13px;font-weight:600;border-color:var(--sun);background:color-mix(in srgb,var(--sun) 14%,var(--bg))}
+.tourln,.tourcap,.tourbar{display:none}.touring .figbar,.touring .figlow,.touring .chip{display:none}
+.touring .tourln{display:block;position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none}.tourln line{stroke:var(--ink);stroke-width:1.5;opacity:.75}.tourln circle{fill:var(--ink)}
+.touring .tourcap{display:block;position:absolute;z-index:4;padding:9px 12px;border-radius:12px;background:color-mix(in srgb,var(--bg) 94%,transparent);border:1px solid var(--rule);box-shadow:0 4px 18px rgba(0,0,0,.18);font-size:14.5px;line-height:1.45;pointer-events:none}.tourcap .n{display:block;font-size:12px;color:var(--mute)}
+.touring .tourbar{display:flex;position:absolute;left:50%;bottom:12px;transform:translateX(-50%);gap:6px;z-index:4}.tourbar button{min-height:38px;padding:4px 14px;font-size:14px;background:color-mix(in srgb,var(--bg) 90%,transparent)}
+.figbar button{min-height:36px;padding:4px 12px;font-size:13px;background:color-mix(in srgb,var(--bg) 85%,transparent)}
+.msg{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:var(--mute)}
+.panel{overflow-y:auto;border-left:1px solid var(--rule);padding:16px 18px 28px;display:grid;gap:16px;align-content:start}
+.head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:start}
+h1{font-size:21px;line-height:1.25;margin:0;font-weight:700;text-wrap:balance}
+.head p{grid-column:1/-1;margin:0;color:var(--mute);font-size:14px}
+.lang{display:flex;gap:4px}.lang button{min-height:34px;padding:3px 10px;font-size:13px}
+.row{display:flex;flex-wrap:wrap;gap:6px}
+.presets button{flex:1}
+.nq{margin:0;padding:8px 12px;border-radius:9px;background:var(--warn);border:1px solid var(--gold);font-size:13px}
+section h2{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin:0 0 6px;font-weight:700}
+html[lang=ja] section h2{letter-spacing:0;text-transform:none;font-size:14px}
+.sub{margin:0 0 8px;color:var(--mute);font-size:13px}
+.res{display:grid;gap:8px;padding:12px 14px;border:1px solid var(--rule);border-radius:12px;background:var(--panel)}
+.res .lost small{display:block;font-size:12px;color:var(--mute)}
+.res .lost b{font-size:22px;line-height:1.1;color:var(--car);font-variant-numeric:tabular-nums}
+.res .lost{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.res .lost small{flex-basis:100%}
+.res dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px 10px;margin:0;padding-top:8px;border-top:1px solid var(--rule)}
+.res dl div{display:grid;font-size:13px}
+.res .eff{margin:0;font-size:16px;line-height:1.4}.res .eff b{font-size:26px;color:var(--pru);font-variant-numeric:tabular-nums}
+.res .tag{font-size:11px;padding:1px 7px;border-radius:999px;border:1px solid var(--gold);color:var(--gold);vertical-align:3px;white-space:nowrap}
+.res .real{margin:0;font-size:13px;color:var(--mute)}.res .lost .hint{flex-basis:100%;font-size:12px;color:var(--mute)}
+details.hood{border:1px solid var(--rule);border-radius:12px;padding:10px 12px}details.hood>summary{cursor:pointer;font-weight:700;font-size:14px}details.hood[open]>section{margin-top:14px}
+.xlink{display:block;padding:10px 12px;border-radius:12px;border:1px solid var(--rule);color:var(--pru);text-decoration:none;font-weight:600;font-size:14px}.xlink:hover{border-color:var(--pru)}
+.res dt{color:var(--mute)}.res dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums}
+.stepbar{display:grid;grid-template-columns:1.4fr repeat(5,1fr);gap:4px}
+.step{position:relative}
+.stepcard{display:grid;grid-template-columns:44px minmax(0,1fr);gap:6px 12px;align-items:center;margin-top:10px}
+.stepcard .ic{width:44px;height:44px;border-radius:12px;background:var(--panel);display:grid;place-items:center}.stepcard .ic svg{width:34px;height:34px}
+.stepcard h3{margin:0;font-size:17px;line-height:1.3}.stepcard .body{grid-column:1/-1}
+.look{font-size:13.5px;color:var(--mute);margin:6px 0}.look b{color:var(--ink)}
+.try{border-color:var(--sun);color:var(--ink);background:color-mix(in srgb,var(--sun) 10%,var(--bg))}.try[aria-pressed=true]{background:var(--panel);border-color:var(--rule);color:var(--ink)}
+.term{all:unset;cursor:pointer;font-weight:600;text-decoration:underline dotted;text-decoration-color:var(--pru);text-underline-offset:3px}
+.term:focus-visible{outline:2px solid var(--pru);outline-offset:2px;border-radius:3px}.term[aria-expanded=true]{color:var(--pru)}
+.gpop{position:absolute;z-index:5;max-width:min(300px,100%);padding:8px 11px;border-radius:10px;background:var(--ink);color:var(--bg);font-size:13px;line-height:1.4;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+.stepbar button{padding:4px;min-height:38px}
+.step p{margin:0 0 6px;font-size:14px}
+.fx{font-size:13px;padding:6px 10px;border-left:3px solid var(--pru);background:var(--panel);border-radius:0 8px 8px 0;font-variant-numeric:tabular-nums}
+.legend{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:3px;font-size:12.5px;color:var(--mute)}
+.legend li{display:flex;gap:8px;align-items:center}
+.legend i{flex:none;display:inline-block;width:18px}
+.ln-b{border-top:3px solid var(--pru)}.ln-r{border-top:3px solid var(--car)}.ln-g{height:10px;background:color-mix(in srgb,var(--gold) 30%,transparent)}
+.ln-d{border-top:4px dotted var(--gold)}.ln-q{border-top:3px dashed var(--mute)}
+.kn{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"lab out" "rng rng";gap:0 8px;align-items:end;padding:5px 0}
+.kn label{grid-area:lab;font-size:13.5px;line-height:1.3}
+.kn output{grid-area:out;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
+.kn input{grid-area:rng}
+.feeds{margin-left:6px;white-space:nowrap}
+.feeds i,.chain .n{display:inline-grid;place-items:center;min-width:1.35em;height:1.35em;border-radius:50%;font-style:normal;font-size:10.5px;font-weight:700;background:var(--panel);border:1px solid var(--rule);color:var(--mute);margin-left:2px}
+.chain{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.chain li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:0 8px;align-items:center;padding:6px 8px;border-radius:9px;border:1px solid transparent;transition:background .4s,border-color .4s}
+.chain li.hot{background:color-mix(in srgb,var(--pru) 12%,transparent);border-color:color-mix(in srgb,var(--pru) 40%,transparent)}
+.chain .n{margin:0;width:1.6em;height:1.6em;font-size:11px}
+.chain .nm{font-size:13px;line-height:1.3}
+.chain .nm small{display:block;color:var(--mute);font-size:12px}
+.chain .v{text-align:right;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.chain .v em{display:block;font-style:normal;font-size:11.5px;font-weight:600}
+.up{color:var(--pru)}.dn{color:var(--car)}
+.foot{margin:0;font-size:12px;color:var(--mute)}
+.jcard{border:1px solid var(--rule);border-radius:10px;padding:10px 12px;margin-bottom:8px;font-size:13px}
+.jcard h3{font-size:14px;margin:0;line-height:1.35}
+.jcard p{margin:3px 0}.jcard .who{color:var(--mute)}
+.jcard .out{margin:8px 0 2px;padding:8px 10px;border:1px solid color-mix(in srgb,var(--sun) 40%,var(--rule));border-radius:8px;background:color-mix(in srgb,var(--sun) 6%,var(--bg));line-height:1.5}.jcard .out:empty{display:none}
+.jcard a{color:inherit;text-underline-offset:2px}
+.jcard dl{display:grid;grid-template-columns:repeat(4,auto);justify-content:start;gap:0 14px;margin:6px 0}
+.jcard dt{color:var(--mute);font-size:12px}.jcard dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums}
+.jcard .row{margin-top:6px}
+.out{font-size:13px;margin:4px 0 0;padding:8px 10px;background:var(--panel);border-left:3px solid var(--gold);border-radius:0 8px 8px 0}
+.out:empty{display:none}
+@media(max-width:860px){
+  .app{display:block;height:auto}
+  #jpOut{scroll-margin-top:calc(max(50vh,300px) + 12px)}
+  .stage{position:sticky;top:0;z-index:5;height:50vh;min-height:300px;border-bottom:1px solid var(--rule)}
+  .panel{border-left:0;overflow:visible;padding:14px 14px 28px}
+  .chip{font-size:13px;top:10px;left:10px}
+  .figbar{top:auto;bottom:10px;right:10px}
+  .viewsw{left:auto;right:10px;bottom:auto;top:10px}.viewsw button{padding:4px 9px;font-size:12.5px}
+  .figlow{display:contents}.figlow .viewsw{position:absolute}.tourbtn{position:absolute;left:10px;bottom:10px;font-size:12.5px}.touring .tourcap{font-size:13.5px}.touring .tourbar{bottom:10px}
+  .lbl{font-size:11px}.lbl.b{font-size:12px}.lbl.s{font-size:10.5px}
+}
+@media(prefers-reduced-motion:reduce){.chain li,.lbl,.stage>canvas,.labels{transition:none}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head>
+<body>
+<main class="app">
+<div class="stage" id="fig">
+<canvas id="cv" role="img" data-ta="lab.ariaStage"></canvas>
+<div class="chip" id="chip"></div>
+<div class="figbar"><button id="play"></button><button id="view" data-t="view"></button></div>
+<div class="figlow"><div class="viewsw" role="group" data-ta="vw.aria"><button data-v="real" data-t="vw.real"></button><button data-v="energy" data-t="vw.energy"></button></div><button class="tourbtn" data-t="tour.btn" hidden></button></div>
+</div>
+<aside class="panel">
+<div class="head"><h1 data-t="lab.title"></h1><div class="lang" role="group" aria-label="Language"><button data-lang="en" lang="en">English</button><button data-lang="ja" lang="ja">日本語</button></div><p data-t="lab.sub"></p></div>
+<div class="row presets"><button id="pCZTS" data-t="lab.pCZTS"></button><button id="pCTS" data-t="lab.pCTS"></button><button id="reset" data-t="lab.reset"></button></div>
+<p class="nq" id="nq" data-t="lab.nq" hidden></p>
+<div class="res"><p class="eff" id="rEff"></p><p class="real" id="rReal"></p>
+<div class="lost"><small data-t="lab.resLost"></small><b id="rLost">–</b><span id="rLostD"></span><small class="hint" data-t="lab.lostHint"></small></div>
+<dl><div><dt data-t="lab.rV"></dt><dd id="rVoc">–</dd></div><div><dt data-t="lab.rJ"></dt><dd id="rJsc">–</dd></div></dl></div>
+<section class="step"><h2 data-t="lab.stepsTitle"></h2>
+<div class="stepbar" role="group" data-ta="lab.ariaSteps"><button data-step="0" data-t="lab.stepAll"></button><button data-step="1">1</button><button data-step="2">2</button><button data-step="3">3</button><button data-step="4">4</button><button data-step="5">5</button></div>
+<div class="stepcard"><div class="ic" id="stepIc" aria-hidden="true"></div><h3 id="stepT"></h3><div class="body"><p id="stepP"></p><p class="look" id="stepLook" hidden></p><p class="fx" id="stepFx" hidden></p></div></div>
+<div class="row"><button id="try" class="try" hidden></button><button id="next"></button></div>
+<div class="gpop" id="gpop" role="tooltip" hidden></div>
+<ul class="legend" data-for="energy"><li><i class="ln-b"></i><span data-t="lab.lgEc"></span></li><li><i class="ln-r"></i><span data-t="lab.lgEv"></span></li><li><i class="ln-g"></i><span data-t="lab.lgField"></span></li><li><svg width="22" height="10" viewBox="0 0 22 10" aria-hidden="true"><defs><linearGradient id="wvg"><stop offset="0" stop-color="#6a5acd"/><stop offset=".35" stop-color="#2bb673"/><stop offset=".65" stop-color="#e8c21b"/><stop offset="1" stop-color="#d7263d"/></linearGradient></defs><path d="M1,5q2.5,-4 5,0t5,0t5,0t5,0" fill="none" stroke="url(#wvg)" stroke-width="2.2" stroke-linecap="round"/></svg><span data-t="kPhoton"></span></li><li><i class="ln-d"></i><span data-t="lab.lgDots"></span></li><li><i class="ln-q"></i><span data-t="lab.lgQfl"></span></li></ul><ul class="legend" data-for="real"><li><svg width="22" height="10" viewBox="0 0 22 10" aria-hidden="true"><defs><linearGradient id="wvg2"><stop offset="0" stop-color="#6a5acd"/><stop offset=".35" stop-color="#2bb673"/><stop offset=".65" stop-color="#e8c21b"/><stop offset="1" stop-color="#d7263d"/></linearGradient></defs><path d="M1,5q2.5,-4 5,0t5,0t5,0t5,0" fill="none" stroke="url(#wvg2)" stroke-width="2.2" stroke-linecap="round"/></svg><span data-t="rk.light"></span></li><li><i class="qe" aria-hidden="true"></i><span data-t="rk.e"></span></li><li><i class="qh" aria-hidden="true"></i><span data-t="rk.h"></span></li><li><i class="ln-d"></i><span data-t="rk.flash"></span></li><li><i class="dot-b"></i><span data-t="rk.wire"></span></li><li><i class="bulb-i"></i><span data-t="rk.bulb"></span></li></ul>
+</section>
+<details class="hood"><summary data-t="lab.hood"></summary>
+<section><h2 data-t="lab.knobsTitle"></h2><p class="sub" data-t="lab.knobsPlain"></p><div id="knobs"></div><div class="row"><button id="toVoc" data-t="toVoc"></button></div></section>
+<section><h2 data-t="lab.chainTitle"></h2><p class="sub" data-t="lab.chainPlain"></p><ol class="chain" id="chain"></ol></section>
+</details>
+<a class="xlink" id="toExp" href="../explorer/" data-t="lab.toExp"></a>
+<section><h2 data-t="lab.jpTitle"></h2><p class="sub" data-t="lab.jpPlain"></p><div id="jp"></div><p class="out" id="jpOut" aria-live="polite"></p></section>
+<p class="foot" data-t="lab.foot"></p>
+</aside>
+</main>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { bands, jv, assemble, missing } from './physics.js';
+import { CONSTANTS, CZTS, CTS, ANCHORS } from './01_presets.js';
+import { STR } from './i18n.js';
+import { pickPhoton, pickFate, makeRealCell, makeTour, glowTexture, declutter } from './cell3d.js';
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+const fig = $('fig'), q = CONSTANTS.q, PRE = { CZTS, CTS };
+
+// ------------------------------------------------------------------ language: ?lang=ja, else the last choice, else the browser's language
+let lang = (() => {
+  const u = new URLSearchParams(location.search).get('lang');
+  if (u === 'en' || u === 'ja') return u;
+  try { const s = localStorage.getItem('kce-lang'); if (s === 'en' || s === 'ja') return s; } catch (e) { /* storage can be blocked */ }
+  return /^ja\b/i.test(navigator.language || '') ? 'ja' : 'en';
+})();
+const pick = (o, k) => k.split('.').reduce((x, p) => (x == null ? x : x[p]), o);
+const tr = (k, ...a) => { let v = pick(STR[lang], k); if (v === undefined) v = pick(STR.en, k); return typeof v === 'function' ? v(...a) : v; };
+
+// ------------------------------------------------------------------ formatting
+const SUP = { '-': '⁻', 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹' };
+const sci = (v, d = 1) => {
+  if (!Number.isFinite(v)) return '∞';
+  if (v === 0) return '0';
+  const e = Math.floor(Math.log10(Math.abs(v))), m = v / 10 ** e;
+  if (e >= -2 && e <= 3) return (+v.toPrecision(3)).toString();
+  return `${m.toFixed(d)} × 10${String(e).split('').map(c => SUP[c]).join('')}`;
+};
+const fx = (v, d = 2) => (Number.isFinite(v) ? v.toFixed(d) : '–');
+const nm = cm => `${fx(cm * 1e7, 0)} nm`;
+const um = cm => (cm < 1e-4 ? nm(cm) : `${fx(cm * 1e4, 2)} µm`);
+const mA = A => fx(A * 1e3, 1);
+
+// ------------------------------------------------------------------ state: one preset plus eight knobs, each an input to the formulas
+let cur = 'CZTS', P, M = null, base = null, focusStep = 0;
+const mode = 'model';                        // the shared scene code also knows a measured-cell mode; here it is always the model
+const op = { V: 0, light: true, X: 1, Rsh: 1e9 };
+const kv = {};
+// [key, scale, min, max (null = follows the gap), step, format]
+const KNOBS = [
+  ['V', 'lin', -0.2, null, 0.005, v => `${fx(v, 3)} V`],
+  ['Eg', 'lin', 0.8, 2.0, 0.01, v => `${fx(v, 2)} eV`],
+  ['def', 'log', -2, 3, 0.05, v => `×${sci(v)}`],
+  ['dec', 'lin', -0.4, 0.6, 0.01, v => `${v >= 0 ? '+' : '−'}${fx(Math.abs(v), 2)} eV`],
+  ['d', 'lin', 0.2, 4, 0.05, v => `${fx(v, 2)} µm`],
+  ['NA', 'log', 14, 19, 0.05, v => `${sci(v)} cm⁻³`],
+  ['grade', 'lin', 0, 0.4, 0.01, v => `${fx(v, 2)} eV`],
+  ['X', 'log', -1, 0.7, 0.01, v => `${fx(v, 2)} ${tr('l.suns')}`],
+];
+// which lines of the formula chain each knob feeds (1 ceiling ... 7 voltage lost)
+const FEEDS = { V: [], Eg: [1, 2, 5, 6, 7], def: [3, 4, 5, 6, 7], dec: [5, 6, 7], d: [2, 5, 6], NA: [2, 5, 6, 7], grade: [2, 5, 6, 7], X: [2, 6, 7] };
+const CHAIN = ['jmax', 'jl', 'tau', 'ln', 'j0', 'voc', 'lost'];
+
+function defaults() {
+  const { P: p } = assemble(PRE[cur], CZTS);
+  return { Eg: p.abs.Eg, def: 1, dec: +(p.abs.chi - p.cds.chi).toFixed(3), d: +(p.abs.d * 1e4).toFixed(3), NA: p.abs.N, grade: 0, X: 1 };
+}
+function rebuild() {                         // knobs -> overrides -> the cell the formulas run on
+  const ov = { 'abs.Eg': kv.Eg, 'abs.d': kv.d * 1e-4, 'abs.N': kv.NA, 'abs.grade': kv.grade };
+  const { P: p1 } = assemble(PRE[cur], CZTS, ov);
+  ov['abs.chi'] = p1.cds.chi + kv.dec;
+  p1.defects.forEach((d, i) => { ov[`defects.${i}.Nt`] = d.Nt * kv.def; });
+  ({ P } = assemble(PRE[cur], CZTS, ov)); op.X = kv.X; P.op = op;
+}
+const vals = m => ({ jmax: m.gen.Jmax * 1e3, jl: m.JL * 1e3, tau: m.taueff * 1e9, ln: m.Ln * 1e7, j0: m.J0 * 1e3, voc: m.Voc, lost: m.deficit });
+
+function loadPreset(name) {
+  endCompare(); cur = name; undo = null; Object.assign(kv, defaults());
+  rebuild();
+  const m = jv(P); base = vals(m); op.V = Math.round(m.Vmp / 0.005) * 0.005;
+  $('nq').hidden = !missing(assemble(PRE[cur], CZTS).prov).length;
+  for (const [id, on] of [['pCZTS', cur === 'CZTS'], ['pCTS', cur === 'CTS']]) $(id).setAttribute('aria-pressed', on);
+  scene?.refit(); syncKnobs(); stepText(); schedule();
+}
+$('pCZTS').onclick = () => loadPreset('CZTS');
+$('pCTS').onclick = () => loadPreset('CTS');
+$('reset').onclick = () => { jpMsg = jpAt = null; jpPlace().innerHTML = ''; loadPreset(cur); };
+
+// ------------------------------------------------------------------ knobs
+function buildKnobs() {
+  $('knobs').innerHTML = KNOBS.map(([k, , lo, hi, st]) => `<div class="kn"><label for="k-${k}">${tr('lab.k.' + k)}${FEEDS[k].length ? `<span class="feeds">→${FEEDS[k].map(i => `<i>${i}</i>`).join('')}</span>` : ''}</label><output id="o-${k}"></output><input type="range" id="k-${k}" data-k="${k}" min="${lo}" max="${hi ?? 1.5}" step="${st}"></div>`).join('');
+  syncKnobs();
+}
+function syncKnobs() {
+  if (!P) return;
+  for (const [k, sc, , , , f] of KNOBS) {
+    const el = $(`k-${k}`); if (!el) continue;
+    if (k === 'V') el.max = Math.max(0.6, P.abs.Eg * 1.05).toFixed(2);
+    const v = k === 'V' ? op.V : kv[k];
+    el.value = sc === 'log' ? Math.log10(v) : v; $(`o-${k}`).textContent = f(v);
+  }
+}
+let hotT = 0;
+function flash(ids) {
+  for (const li of document.querySelectorAll('#chain li')) li.classList.toggle('hot', ids.includes(+li.dataset.n));
+  clearTimeout(hotT); hotT = setTimeout(() => document.querySelectorAll('#chain li.hot').forEach(li => li.classList.remove('hot')), 1100);
+}
+document.addEventListener('input', e => {
+  const k = e.target.dataset?.k;
+  if (!k) return;
+  endCompare();
+  const spec = KNOBS.find(x => x[0] === k), raw = +e.target.value, v = spec[1] === 'log' ? 10 ** raw : raw;
+  if (k === 'V') op.V = v; else { kv[k] = v; rebuild(); }
+  $(`o-${k}`).textContent = spec[5](v);
+  if (k === 'Eg') syncKnobs();               // the voltage range follows the gap
+  flash(FEEDS[k]); schedule();
+});
+$('toVoc').onclick = () => {
+  if (!M || !(M.m.Voc > 0)) return;
+  const V0 = op.V, V1 = M.m.Voc, t0 = performance.now(), dur = 1400, run = ++vocRun;   // an Undo or a new run stops this one
+  const stepV = now => {
+    if (run !== vocRun) return;
+    const f = Math.min(1, (now - t0) / dur), e = f < 0.5 ? 2 * f * f : 1 - 2 * (1 - f) ** 2;
+    op.V = V0 + (V1 - V0) * e; $('k-V').value = op.V; $('o-V').textContent = KNOBS[0][5](op.V); schedule();
+    if (f < 1) requestAnimationFrame(stepV);
+  };
+  requestAnimationFrame(stepV);
+};
+
+// ------------------------------------------------------------------ the story: five steps; each dims what it is not about, moves the camera and offers one thing to try
+const NSTEP = 5;
+const ICON = {
+  cell: '<svg viewBox="0 0 40 40"><rect x="6" y="8" width="28" height="6" rx="1.5" style="fill:var(--glass)"/><rect x="6" y="14" width="28" height="3" style="fill:var(--cds)"/><rect x="6" y="17" width="28" height="11" style="fill:var(--czts)"/><rect x="6" y="28" width="28" height="4" rx="1.5" style="fill:var(--metal)"/></svg>',
+  sun: '<svg viewBox="0 0 40 40"><circle cx="13" cy="13" r="6" style="fill:var(--sun)"/><path d="M13 2v3M13 21v3M2 13h3M21 13h3M5.2 5.2l2.1 2.1M18.7 18.7l2.1 2.1M5.2 20.8l2.1-2.1M18.7 7.3l2.1-2.1M17 31q2.5-4 5 0t5 0t5 0" style="fill:none;stroke:var(--sun);stroke-width:2.2;stroke-linecap:round"/></svg>',
+  pair: '<svg viewBox="0 0 40 40"><path d="M4 12h32" style="stroke:var(--pru);stroke-width:2.5"/><path d="M4 30h32" style="stroke:var(--car);stroke-width:2.5"/><path d="M20 27V17M16.5 20.5L20 16l3.5 4.5" style="fill:none;stroke:var(--sun);stroke-width:2.2;stroke-linecap:round"/><circle cx="20" cy="7" r="4.2" style="fill:var(--bg);stroke:var(--pru);stroke-width:1.8"/><path d="M17.8 7h4.4" style="stroke:var(--pru);stroke-width:1.8"/><circle cx="20" cy="35" r="4.2" style="fill:var(--bg);stroke:var(--car);stroke-width:1.8"/><path d="M17.8 35h4.4M20 32.8v4.4" style="stroke:var(--car);stroke-width:1.8"/></svg>',
+  field: '<svg viewBox="0 0 40 40"><rect x="16" y="3" width="8" height="34" rx="2" style="fill:var(--gold);opacity:.35"/><path d="M14 14H5M8 11l-3 3 3 3" style="fill:none;stroke:var(--pru);stroke-width:2;stroke-linecap:round"/><path d="M26 26h9M32 23l3 3-3 3" style="fill:none;stroke:var(--car);stroke-width:2;stroke-linecap:round"/><circle cx="20" cy="14" r="4.2" style="fill:var(--bg);stroke:var(--pru);stroke-width:1.8"/><path d="M17.8 14h4.4" style="stroke:var(--pru);stroke-width:1.8"/><circle cx="20" cy="26" r="4.2" style="fill:var(--bg);stroke:var(--car);stroke-width:1.8"/><path d="M17.8 26h4.4M20 23.8v4.4" style="stroke:var(--car);stroke-width:1.8"/></svg>',
+  power: '<svg viewBox="0 0 40 40"><path d="M20 5a9 9 0 0 0-5 16.5V26h10v-4.5A9 9 0 0 0 20 5z" style="fill:color-mix(in srgb,var(--sun) 35%,transparent);stroke:var(--ink);stroke-width:1.8"/><path d="M16 30h8M17.5 34h5" style="stroke:var(--ink);stroke-width:1.8;stroke-linecap:round"/><path d="M17 16l3 3 3-3" style="fill:none;stroke:var(--sun);stroke-width:1.8"/></svg>',
+  loss: '<svg viewBox="0 0 40 40"><path d="M4 9q16 6 32 9" style="fill:none;stroke:var(--pru);stroke-width:2;stroke-dasharray:4 3"/><path d="M4 31q16-6 32-9" style="fill:none;stroke:var(--car);stroke-width:2;stroke-dasharray:4 3"/><circle cx="16" cy="20" r="3.2" style="fill:var(--gold)"/><path d="M16 12.5v3M16 24.5v3M8.5 20h3M20.5 20h3M10.7 14.7l2 2M19.3 23.3l2 2M10.7 25.3l2-2M19.3 16.7l2-2" style="stroke:var(--gold);stroke-width:1.6;stroke-linecap:round"/></svg>',
+};
+const gl = s => s.replace(/\[\[(\w+)(?:\|([^\]]+))?\]\]/g, (_, k, lab) => `<button type="button" class="term" data-g="${k}" aria-expanded="false">${lab ?? k}</button>`);
+let undo = null, vocRun = 0;
+const TRY = [null, () => { kv.X = 0.3; }, () => { kv.Eg = Math.min(2, +(kv.Eg + 0.3).toFixed(2)); }, () => { kv.NA = Math.max(1e14, kv.NA / 10); }, () => $('toVoc').click(), () => { kv.def = Math.min(1000, kv.def * 10); }];
+const TRYK = [null, 'X', 'Eg', 'NA', null, 'def'];
+function setStep(s, keep = false) {
+  if (!keep) endCompare();
+  focusStep = s; undo = null; closeGloss(); scene?.tour.end(true);
+  for (const b of document.querySelectorAll('[data-step]')) b.setAttribute('aria-pressed', +b.dataset.step === s);
+  stepText(); scene?.focus();
+  if (scene && !scene.setView(s <= 1 ? 'real' : 'energy')) scene.goTo(s);
+}
+for (const b of document.querySelectorAll('[data-step]')) b.onclick = () => setStep(+b.dataset.step);
+$('next').onclick = () => setStep((focusStep + 1) % (NSTEP + 1));
+$('try').onclick = () => {
+  const s = focusStep; if (!s) return;
+  if (undo) { vocRun++; Object.assign(kv, undo.kv); op.V = undo.V; undo = null; rebuild(); syncKnobs(); schedule(); stepText(); return; }   // second press puts the cell back
+  undo = { kv: { ...kv }, V: op.V };
+  TRY[s](); if (TRYK[s]) { rebuild(); syncKnobs(); flash(FEEDS[TRYK[s]]); schedule(); }
+  stepText();
+};
+const FX = [null,
+  m => `${tr('lab.fxSun', fx(op.X, 2))} · ${tr('lab.fxMax', mA(m.gen.Jmax))}`,
+  m => `${tr('lab.fxGap', fx(P.abs.Eg, 2))} · ${tr('lab.fxAbs', mA(m.gen.Jabs))}`,
+  (m, b) => `${tr('lab.fxField', nm(b.xp))} · ${tr('lab.fxLn', um(m.Ln))}`,
+  (m, b) => `${tr('lab.fxSplit', fx(b.split, 3))} · ${tr('lab.fxJ', mA(M.st.J))} · ${tr('lab.fxVoc', fx(m.Voc, 3))}`,
+  m => `${tr('lab.fxTau', sci(m.taueff * 1e9, 2))} · ${tr('lab.resLost')} ${fx(m.deficit, 3)} V`,
+];
+function stepText() {                          // the words of a step: only on a step, language or try change, so an open glossary note survives the animation
+  const s = focusStep, st = s ? tr('lab.steps')[s - 1] : null;
+  $('stepIc').innerHTML = ICON[s ? st.icon : 'cell'];
+  $('stepT').textContent = s ? `${s} · ${st.t}` : tr('lab.allT');
+  $('stepP').innerHTML = gl(s ? st.p : tr('lab.allP'));
+  $('stepLook').hidden = !s; if (s) $('stepLook').innerHTML = `<b>${tr('lab.look')}:</b> ${esc(st.look)}`;
+  $('try').hidden = !s; if (s) $('try').textContent = undo ? tr('lab.undo') : `${tr('lab.tryIt')}: ${st.try}`;
+  $('try').setAttribute('aria-pressed', !!undo);
+  $('next').textContent = tr(s === 0 ? 'lab.start' : s === NSTEP ? 'lab.again' : 'lab.next');
+  $('chip').innerHTML = s ? `<b>${s}</b>${esc(st.t)}` : esc(tr('lab.allT'));
+  stepFx();
+}
+function stepFx() { const s = focusStep; $('stepFx').hidden = !s || !M; if (s && M) $('stepFx').innerHTML = FX[s](M.m, M.b); }
+// the glossary: a tapped term shows its one-line meaning under it; Escape, a second tap or a tap elsewhere closes it
+const gpop = $('gpop');
+let gOpen = null;
+function closeGloss() { if (gOpen) { gOpen.setAttribute('aria-expanded', 'false'); gOpen.removeAttribute('aria-describedby'); } gOpen = null; gpop.hidden = true; }
+document.addEventListener('click', e => {
+  const t = e.target.closest?.('.term');
+  if (!t) { if (gOpen && !gpop.contains(e.target)) closeGloss(); return; }
+  if (t === gOpen) { closeGloss(); return; }
+  closeGloss(); gOpen = t;
+  gpop.textContent = tr('lab.gloss.' + t.dataset.g); gpop.hidden = false;
+  t.setAttribute('aria-expanded', 'true'); t.setAttribute('aria-describedby', 'gpop');
+  const r = t.getBoundingClientRect(), pr = gpop.offsetParent.getBoundingClientRect();
+  gpop.style.left = `${Math.max(0, Math.min(r.left - pr.left, pr.width - gpop.offsetWidth))}px`;
+  gpop.style.top = `${r.bottom - pr.top + 6}px`;
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && gOpen) { const t = gOpen; closeGloss(); t.focus(); } });
+
+// ------------------------------------------------------------------ the formula chain, live, compared with the starting cell
+const better = (good, d) => (d * good > 0 ? 'up' : 'dn');
+const dmv = (d, good) => { const r = Math.round(d * 1e3); return r ? `<em class="${better(good, r)}">${r > 0 ? '+' : '−'}${Math.abs(r)} mV</em>` : ''; };
+const dma = (d, good) => (Math.abs(d) >= 0.05 ? `<em class="${better(good, d)}">${d > 0 ? '+' : '−'}${fx(Math.abs(d), 1)}</em>` : '');
+const drat = (r, good) => (r > 0 && Math.abs(Math.log10(r)) >= 0.01 ? `<em class="${better(good, Math.log10(r))}">×${sci(r, 1)}</em>` : '');
+const FORM = { jmax: `J<sub>max</sub>(E<sub>g</sub>) = q∫Φ dλ`, jl: `J<sub>L</sub> = q∫G·η<sub>c</sub> dx`, tau: `τ = 1/(σ·v<sub>th</sub>·N<sub>t</sub>)`, ln: `L<sub>n</sub> = √(D<sub>n</sub>·τ)`,
+  j0: `J<sub>0</sub> = J<sub>0,bulk</sub> + J<sub>0,field</sub> + J<sub>0,IF</sub>`, voc: `V<sub>oc</sub> = (n·kT/q)·ln(J<sub>L</sub>/J<sub>0</sub>)`, lost: `E<sub>g</sub>/q − V<sub>oc</sub>` };
+function buildChain() {
+  $('chain').innerHTML = CHAIN.map((id, i) => `<li data-n="${i + 1}"><span class="n">${i + 1}</span><span class="nm">${tr('lab.ch.' + id)}<small>${FORM[id]}</small></span><span class="v" id="c-${id}"></span></li>`).join('');
+}
+function chain(m) {
+  const v = vals(m), L = {
+    jmax: [`${fx(v.jmax, 1)} mA/cm²`, dma(v.jmax - base.jmax, 1)], jl: [`${fx(v.jl, 1)} mA/cm²`, dma(v.jl - base.jl, 1)],
+    tau: [`${sci(v.tau, 2)} ns`, drat(v.tau / base.tau, 1)], ln: [P.abs.grade > 0 ? `${um(m.Ln)} → L<sub>eff</sub> ${um(m.Leff)}` : um(m.Ln), drat(v.ln / base.ln, 1)],
+    j0: [`${sci(v.j0, 2)} mA/cm²`, drat(v.j0 / base.j0, -1)], voc: [`${fx(v.voc, 3)} V`, dmv(v.voc - base.voc, 1)], lost: [`${fx(v.lost, 3)} V`, dmv(v.lost - base.lost, -1)],
+  };
+  for (const id of CHAIN) $(`c-${id}`).innerHTML = `${L[id][0]}${L[id][1]}`;
+  $('rLost').textContent = `${fx(m.deficit, 3)} V`; $('rLostD').innerHTML = dmv(m.deficit - base.lost, -1);
+  $('rVoc').textContent = `${fx(m.Voc, 3)} V`; $('rJsc').textContent = `${mA(m.Jsc)} mA/cm²`;
+  $('rEff').innerHTML = `${tr('lab.result', { eta: fx(m.eta * 100, 1) })} <span class="tag">${tr('lab.best')}</span>`; $('rReal').textContent = tr('lab.real.' + cur);
+}
+
+// ------------------------------------------------------------------ recompute (throttled to one per frame)
+let pending = false;
+function schedule() { if (!pending) { pending = true; requestAnimationFrame(() => { pending = false; recompute(); }); } }
+function recompute() {
+  const m = jv(P), st = m.at(op.V), b = bands(P, op.V, st.Vb), jn = m.junction(op.V);
+  M = { m, term: m, st, b, jn };
+  chain(m); stepFx(); scene && scene.update(M);
+}
+
+// ------------------------------------------------------------------ real cells made in Japan: compare, explain a measured voltage, try an idea
+const year = a => (a.ref.match(/\((\d{4})\)/) || [])[1] || '';
+const pc = x => `${Math.round(100 * x)}%`;
+let jpMsg = null, jpAt = null;   // the open explanation and the card it belongs to
+// how much of each paper was read, from the status line of 01_presets.js
+const readAs = a => { const k = /^READ IN FULL/.test(a.status || '') ? 'full' : /^ABSTRACT/.test(a.status || '') ? 'abs' : /^TITLE/.test(a.status || '') ? 'title' : null; return k ? ` · ${tr('ancRead.' + k)}` : ''; };
+// the explanation sits inside the card whose button was pressed, and is scrolled into view
+const jpPlace = () => { const o = $('jpOut'), c = jpAt && $('jp').querySelector(`[data-id="${jpAt}"]`); if (c) c.querySelector('.row').after(o); else $('jp').after(o); return o; };   // right under the buttons
+const say = (f, at) => { jpMsg = f; jpAt = at; const o = jpPlace(); o.innerHTML = f();
+  requestAnimationFrame(() => o.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })); };
+function renderJP() {
+  const local = STR[lang].anc || {}, sep = lang === 'ja' ? '、' : ', ';
+  $('jp').after($('jpOut'));   // keep the explanation out of the cards while they are rebuilt
+  $('jp').innerHTML = ANCHORS.filter(a => !/^TITLE/.test(a.status || '')).map(a => {   // a card needs at least an abstract; title-only records stay in the data
+    const t = local[a.id] || {}, text = t.text ?? esc([a.method, a.detail].filter(Boolean).join('; '));
+    const met = a.Voc != null ? `<dl><div><dt>${tr('cV')}</dt><dd>${esc(a.Voc)} V</dd></div><div><dt>${tr('cJ')}</dt><dd>${esc(a.Jsc)} mA/cm²</dd></div><div><dt>${tr('cEta')}</dt><dd>${esc(a.eta)}%</dd></div></dl>`
+      : a.Voc_best != null ? `<dl><div><dt>${tr('cV')}</dt><dd>${esc(a.Voc_best)} V</dd></div><div><dt>${tr('cEta')}</dt><dd>${tr('lab.jpOver', esc(a.eta))}</dd></div></dl>`
+      : `<dl><div><dt>${tr('cEta')}</dt><dd>${tr('lab.jpOver', esc(a.eta))}</dd></div></dl>`;
+    const btn = a.id === 'CTS_Kanai2015' ? `<button data-jp="cmp">${tr('lab.jpCompare')}</button><button data-jp="exp">${tr('lab.jpExplain')}</button>`
+      : a.id === 'CTGS_Umehara2016' ? `<button data-jp="grade">${tr('lab.jpGrade')}</button>`
+      : a.id === 'CTGS_Tasaki2024' ? `<button data-jp="widen">${tr('lab.jpWiden')}</button>` : '';
+    return `<article class="jcard" data-id="${esc(a.id)}"><h3>${t.material ?? esc(a.material)}${sep}${t.group ?? esc(a.group)}${sep}${esc(year(a))}</h3>${met}<p>${t.plain ?? text}</p>${btn ? `<div class="row">${btn}</div>` : ''}<details class="how"><summary>${tr('ancHow')}</summary><p>${text}</p><p class="who">${esc(a.authors)} · <a target="_blank" rel="noopener" href="https://doi.org/${esc(encodeURI(a.doi))}">DOI</a>${readAs(a)}</p></details></article>`;
+  }).join('');
+  for (const b of $('jp').querySelectorAll('[data-jp]')) b.onclick = () => JP[b.dataset.jp]();
+  jpPlace().innerHTML = jpMsg ? jpMsg() : '';
+}
+const kanai = ANCHORS.find(a => a.id === 'CTS_Kanai2015'), tasaki = ANCHORS.find(a => a.id === 'CTGS_Tasaki2024');
+// ------------------------------------------------------------------ before and after: an idea tried on the CTS cell, changing in front of the reader
+const STILL = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let cmp = null, morphRaf = 0;                // the open comparison: the knob, its value before and after, and both cells' results
+function endCompare() {
+  if (!cmp) return;
+  cmp = null; cancelAnimationFrame(morphRaf); scene?.compare(null); schedule();
+  if (jpMsg) jpPlace().innerHTML = jpMsg();  // the explanation stays; its Before/After switch goes
+}
+function morph(to) {                         // move the knob smoothly to the cell before (0) or after (1)
+  const c = cmp; if (!c) return;
+  cancelAnimationFrame(morphRaf); c.at = to;
+  for (const b of document.querySelectorAll('#jpOut [data-ab]')) b.setAttribute('aria-pressed', +b.dataset.ab === to);
+  const a = kv[c.k], b = to ? c.v1 : c.v0, t0 = performance.now(), T = STILL ? 0 : 1600;
+  const tick = now => {
+    if (cmp !== c) return;
+    const q = T ? Math.min(1, (now - t0) / T) : 1;
+    kv[c.k] = a + (b - a) * q * q * (3 - 2 * q); rebuild(); recompute();
+    if (q < 1) morphRaf = requestAnimationFrame(tick); else { syncKnobs(); flash(FEEDS[c.k]); }
+  };
+  morphRaf = requestAnimationFrame(tick);
+}
+const bar = (name, unit, v0, v1, d) => {     // one result before and after, as two bars from zero and the change in per cent
+  const mx = Math.max(v0, v1) || 1, ch = (v1 - v0) / v0, w = v => `${(100 * Math.max(0, v) / mx).toFixed(1)}%`;
+  return `<span class="cbr"><span class="cbh">${name}<b class="${ch >= 0 ? 'up' : 'dn'}">${ch >= 0 ? '+' : '−'}${Math.round(Math.abs(ch) * 100)}%</b></span>`
+    + `<span class="cbb"><span>${tr('lab.cmp.before')}</span><i style="width:${w(v0)}"></i><em>${fx(v0, d)} ${unit}</em></span>`
+    + `<span class="cbb now"><span>${tr('lab.cmp.after')}</span><i style="width:${w(v1)}"></i><em>${fx(v1, d)} ${unit}</em></span></span>`;
+};
+const cmpMsg = c => tr(c.key, c.o)
+  + `<span class="cbars">${bar(tr('lab.cmp.v'), 'V', c.m0.Voc, c.m1.Voc, 3)}${bar(tr('lab.cmp.j'), 'mA/cm²', c.m0.JL * 1e3, c.m1.JL * 1e3, 1)}</span>`
+  + (cmp === c ? `<span class="ab" role="group" aria-label="${tr('lab.cmp.aria')}"><button data-ab="0" aria-pressed="${!c.at}">${tr('lab.cmp.before')}</button><button data-ab="1" aria-pressed="${!!c.at}">${tr('lab.cmp.after')}</button><span>${tr('lab.cmp.dashed')}</span></span>` : '')
+  + tr(c.key + 'Note', c.o);
+function tryIdea(id, k, v1, key, extra) {
+  loadPreset('CTS');                         // every experiment starts from the clean CTS cell
+  const v0 = kv[k], P0 = P, m0 = jv(P0), b0 = bands(P0, op.V, m0.at(op.V).Vb);
+  kv[k] = v1; rebuild(); const m1 = jv(P);
+  kv[k] = v0; rebuild();                     // show the cell as it was, then change it while the reader watches
+  const c = cmp = { k, v0, v1, m0, m1, key, at: 0, o: { g0: fx(P0.abs.Eg, 2), g1: fx(k === 'grade' ? P0.abs.Eg + v1 : v1, 2), ...extra } };
+  scene?.compare(b0.pts); syncKnobs();
+  say(() => cmpMsg(c), id); setStep(2, true); schedule();
+  setTimeout(() => cmp === c && morph(1), STILL ? 0 : 1100);   // once the camera shows the whole absorber
+}
+$('jpOut').addEventListener('click', e => { const b = e.target.closest('[data-ab]'); if (b) morph(+b.dataset.ab); });
+const JP = {
+  cmp() {
+    loadPreset('CTS');                       // every experiment starts from the clean CTS cell
+    const m = jv(P), o = { mv: esc(kanai.Voc), mj: esc(kanai.Jsc), me: esc(kanai.eta), mkj: esc(kanai.Jsc_percent_of_limit), mkv: pc(kanai.Voc / P.abs.Eg),
+      v: fx(m.Voc, 3), j: mA(m.Jsc), e: fx(m.eta * 100, 1), kj: pc(m.keptJ), kv: pc(m.keptV), ln: fx(m.Ln * 1e4, 1), d: fx(P.abs.d * 1e4, 1) };
+    say(() => tr('lab.jpCmp', o), 'CTS_Kanai2015'); setStep(4);
+  },
+  exp() {                                    // bisect the defect multiplier until the model's Voc equals the measured one
+    loadPreset('CTS');                       // every experiment starts from the clean CTS cell
+    const at = lf => { kv.def = 10 ** lf; rebuild(); return jv(P).Voc; };
+    let a = -2, b = 4;
+    if (!(at(a) >= kanai.Voc && at(b) <= kanai.Voc)) { at(0); syncKnobs(); schedule(); say(() => tr('lab.jpExpNo', { V: esc(kanai.Voc) }), 'CTS_Kanai2015'); return; }
+    for (let i = 0; i < 40; i++) { const mid = (a + b) / 2; if (at(mid) > kanai.Voc) a = mid; else b = mid; }
+    at((a + b) / 2);
+    const m = jv(P), o = { V: esc(kanai.Voc), f: sci(kv.def), Nt: sci(Math.max(...P.defects.map(d => d.Nt))), tau: sci(m.taueff * 1e9, 2) };
+    op.V = Math.round(m.Vmp / 0.005) * 0.005;
+    syncKnobs(); flash(FEEDS.def); say(() => tr('lab.jpExp', o), 'CTS_Kanai2015'); setStep(5); schedule();
+  },
+  grade() { tryIdea('CTGS_Umehara2016', 'grade', 0.2, 'lab.jpGr', { b0: fx(tasaki.grading_bracket_eV[0], 2), b1: fx(tasaki.grading_bracket_eV[1], 2) }); },
+  widen() {                                  // Tasaki 2024: Ge widens the whole gap; the model's direction against their measured cell
+    tryIdea('CTGS_Tasaki2024', 'Eg', tasaki.Eg_at_x[String(tasaki.x_at_Voc_best)], 'lab.jpWd', { mv: esc(tasaki.Voc_best) });
+  },
+};
+
+// ------------------------------------------------------------------ language
+function applyLang() {
+  document.documentElement.lang = lang; document.title = tr('lab.docTitle');
+  for (const el of document.querySelectorAll('[data-t]')) el.innerHTML = tr(el.dataset.t);
+  for (const el of document.querySelectorAll('[data-ta]')) el.setAttribute('aria-label', tr(el.dataset.ta));
+  for (const b of document.querySelectorAll('[data-lang]')) b.setAttribute('aria-pressed', b.dataset.lang === lang);
+  buildKnobs(); buildChain(); stepText(); renderJP();
+}
+for (const b of document.querySelectorAll('[data-lang]')) b.onclick = () => {
+  if (b.dataset.lang === lang) return;
+  lang = b.dataset.lang;
+  try { localStorage.setItem('kce-lang', lang); } catch (e) { /* storage can be blocked */ }
+  applyLang(); scene?.relabel(); if (M) recompute();
+};
+
+// ------------------------------------------------------------------ three.js scene
+let scene = null;
+try { scene = makeScene(); } catch (e) { fig.insertAdjacentHTML('beforeend', `<p class="msg">The 3D view could not start: ${esc(e.message)}</p>`); }
+
+function makeScene() {
+  const cv = $('cv');
+  const R = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true });
+  R.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+  R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.05;
+  const LR = new CSS2DRenderer(); LR.domElement.className = 'labels'; fig.appendChild(LR.domElement);   // HTML labels: sharp at any zoom
+  const S = new THREE.Scene(), C = new THREE.PerspectiveCamera(34, 1, 0.1, 400);
+  const pm = new THREE.PMREMGenerator(R); S.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; pm.dispose();
+  const ctl = new OrbitControls(C, cv);
+  ctl.enableDamping = true; ctl.minDistance = 4; ctl.maxDistance = 60; ctl.screenSpacePanning = true;
+  S.add(new THREE.AmbientLight(0xffffff, 0.55));
+  const sun = new THREE.DirectionalLight(0xffffff, 1.1); sun.position.set(-6, 10, 8); S.add(sun);
+  const SX = 1 / 150e-7, SY = 0.95, X0 = 4.2, Y0 = 0.7, DZ = 2.2, ZF = 0.95;   // ZF: band sheets span the depth ±ZF           // 1 unit = 150 nm; 0.95 units per eV
+  const X = x => x * SX - X0, Y = E => E * SY + Y0, E_TOP = 3.0, E_BOT = -4.0;
+  const col = {}, probe = document.createElement('span'); document.body.appendChild(probe);
+  const read = () => { for (const k of ['ink', 'mute', 'pru', 'car', 'gold', 'cds', 'glass', 'metal', 'czts', 'cts', 'bg', 'sun']) { probe.style.color = `var(--${k})`; col[k] = new THREE.Color(getComputedStyle(probe).color); } };
+  read();
+  const groups = { static: new THREE.Group(), bands: new THREE.Group(), labels: new THREE.Group() };
+  Object.values(groups).forEach(g => S.add(g));
+  const dispose = g => { for (const o of [...g.children]) { g.remove(o); o.traverse(c => { c.geometry?.dispose(); c.material?.dispose(); }); } };
+  let ghost = null;                                  // the band edges of the cell before a change (Before/After), drawn dashed
+  // every drawn thing belongs to one part of the story (userData.g); steps dim the parts they are not about
+  const tag = (o, g, base = 1) => { o.userData.g = g; o.userData.base = base; return o; };
+  const mat = (color, opacity = 1, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.4, metalness: 0.05, transparent: true, opacity, ...extra });
+
+  function label(text, color = 'ink', size = '', g = 'layers') {          // subscripts written as X_{sub}
+    const div = document.createElement('div');
+    div.className = `lbl ${size}`; div.style.color = `var(--${color})`;
+    div.innerHTML = text.split(/(_\{[^}]*\})/).map(t => (t.startsWith('_{') ? `<sub>${esc(t.slice(2, -1))}</sub>` : esc(t))).join('');
+    const o = new CSS2DObject(div); o.center.set(0, 0.5); o.userData.pri = size === 'b' ? 2 : 1; return tag(o, g);   // pri: which label wins a crowded spot
+  }
+  function tube(pts3, color, r, g, glow = 0) {
+    const path = new THREE.CurvePath();
+    for (let i = 1; i < pts3.length; i++) if (pts3[i].distanceTo(pts3[i - 1]) > 1e-4) path.add(new THREE.LineCurve3(pts3[i - 1], pts3[i]));
+    const geo = new THREE.TubeGeometry(path, Math.max(8, path.curves.length * 2), r, 10, false);
+    return tag(new THREE.Mesh(geo, mat(color, 1, { emissive: color, emissiveIntensity: glow })), g);
+  }
+  function dashedTube(pts3, color, on = 0.26, off = 0.17) {   // a dashed copy of a line (Before/After)
+    const grp = new THREE.Group(), m = mat(color, 0.6, { depthWrite: false });
+    let cur = [pts3[0].clone()], left = on, draw = true;
+    const flush = () => {
+      if (!draw || cur.length < 2) return;
+      const path = new THREE.CurvePath();
+      for (let i = 1; i < cur.length; i++) if (cur[i].distanceTo(cur[i - 1]) > 1e-4) path.add(new THREE.LineCurve3(cur[i - 1], cur[i]));
+      if (path.curves.length) grp.add(new THREE.Mesh(new THREE.TubeGeometry(path, path.curves.length * 2, 0.035, 8, false), m));
+    };
+    for (let i = 1; i < pts3.length; i++) {
+      let a = pts3[i - 1], d = a.distanceTo(pts3[i]);
+      while (d > left) { const p = a.clone().lerp(pts3[i], left / d); cur.push(p); flush(); d -= left; a = p; draw = !draw; left = draw ? on : off; cur = [p.clone()]; }
+      left -= d; cur.push(pts3[i].clone());
+    }
+    flush(); grp.userData.dash = true; return tag(grp, 'bands');
+  }
+  const line = (a, b, color, g) => tag(new THREE.Line(new THREE.BufferGeometry().setFromPoints([a, b]), new THREE.LineBasicMaterial({ color, transparent: true })), g);
+  function pool(geo, max, g, opts = {}) {
+    const base = opts.opacity ?? 1;
+    const mesh = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: base, depthWrite: base === 1, toneMapped: false }), max);
+    mesh.frustumCulled = false;
+    for (let i = 0; i < max; i++) mesh.setColorAt(i, new THREE.Color(1, 1, 1));
+    mesh.count = 0; mesh.renderOrder = opts.order || 0; S.add(tag(mesh, g, base)); return { mesh, max, a: [], n: 0 };
+  }
+  // light as lectures draw it: a short wavy ray, coloured by its wavelength
+  const wavePts = Array.from({ length: 41 }, (_, k) => new THREE.Vector3((k / 40 - 0.5) * 0.7, 0.055 * Math.sin(k / 40 * Math.PI * 5), 0));
+  const ph = pool(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(wavePts), 48, 0.024, 6, false), 500, 'light');
+  // carriers as lectures draw them: ⊖ electron, ⊕ hole, flat discs that always face the camera
+  const el = pool(new THREE.PlaneGeometry(0.22, 0.22), 900, 'carriers'), ho = pool(new THREE.PlaneGeometry(0.22, 0.22), 900, 'carriers'), WHITE = new THREE.Color(1, 1, 1);
+  function signTex(color, neg) {
+    const n = 64, c = document.createElement('canvas'); c.width = c.height = n; const x = c.getContext('2d');
+    x.beginPath(); x.arc(n / 2, n / 2, n * 0.42, 0, 2 * Math.PI); x.fillStyle = `#${col.bg.clone().lerp(color, 0.22).getHexString()}`; x.fill();
+    x.lineWidth = n * 0.09; x.strokeStyle = `#${color.getHexString()}`; x.stroke();
+    x.lineWidth = n * 0.1; x.lineCap = 'round'; x.beginPath(); x.moveTo(n * 0.29, n / 2); x.lineTo(n * 0.71, n / 2); if (!neg) { x.moveTo(n / 2, n * 0.29); x.lineTo(n / 2, n * 0.71); } x.stroke();
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+  }
+  let texKey = '';
+  const fl = pool(new THREE.SphereGeometry(1, 16, 12), 200, 'defects', { opacity: 0.6, order: 5 });
+  const ex = pool(new THREE.BoxGeometry(0.035, 1, 0.035), 120, 'light', { opacity: 0.75 });
+  const dashN = pool(new THREE.BoxGeometry(0.2, 0.04, 0.04), 300, 'qfl'), dashP = pool(new THREE.BoxGeometry(0.2, 0.04, 0.04), 300, 'qfl');
+  const dots = pool(new THREE.SphereGeometry(0.045, 10, 8), 600, 'defects'), sheet = pool(new THREE.SphereGeometry(0.034, 8, 6), 240, 'defects', { opacity: 0.8 });
+  const halo = pool(new THREE.PlaneGeometry(1, 1), 900, 'light', { opacity: 0.5, order: 4 }); halo.mesh.material.map = glowTexture(THREE);
+  const add = (p, o) => { if (p.n < p.max) p.a[p.n++] = o; };
+  const dummy = new THREE.Object3D(), gv = new THREE.Vector3();
+  // the real cell: the same photons and pairs, drawn in the actual layer stack (cell3d.js)
+  const rc = makeRealCell(THREE, { SX, col, tag, label: (t, k) => label(t, k === 'note' ? 'mute' : 'ink', k === 'name' ? '' : 'b', k === 'note' ? 'light' : k === 'value' ? 'carriers' : 'layers') });
+  S.add(rc.group);
+  let view = 'real';
+
+  let G = null;
+  const ecAt = x => interp(G.ecX, G.ecE, x), evAt = x => interp(G.ecX, G.evE, x);
+  function interp(xs, ys, x) {
+    if (x <= xs[0]) return ys[0];
+    const n = xs.length - 1; if (x >= xs[n]) return ys[n];
+    let lo = 0, hi = n; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (xs[m] <= x) lo = m; else hi = m; }
+    const f = (x - xs[lo]) / Math.max(1e-30, xs[hi] - xs[lo]); return ys[lo] + f * (ys[hi] - ys[lo]);
+  }
+  const levAt = (k, x) => (G.lev?.[k]?.xs.length ? interp(G.lev[k].xs, G.lev[k].es, x) : (evAt(x) + ecAt(x)) / 2);
+
+  const STEP_G = [null, ['light', 'layers'], ['light', 'bands', 'carriers'], ['field', 'carriers', 'bands', 'layers'], ['qfl', 'bands', 'carriers'], ['defects', 'carriers', 'bands']];
+  function focus() {
+    const q = !!tour?.active(), on = q ? null : STEP_G[focusStep], quiet = new Set([ph, el, ho, fl, halo].map(p => p.mesh));
+    S.traverse(o => {
+      const g = o.userData.g; if (!g) return;
+      const dim = !!on && !on.includes(g);
+      if (o.isCSS2DObject) o.element.classList.toggle('dim', dim);
+      else if (o.material) o.material.opacity = o.userData.base * (q && quiet.has(o) ? 0.05 : dim ? 0.12 : 1);
+    });
+  }
+
+  function update(Mo) {
+    const { m, b } = Mo, a = P.abs, xi = b.xi, xEnd = b.xEnd, F = DZ / 2 + 0.05;
+    read();
+    const tk = col.pru.getHexString() + col.car.getHexString() + col.bg.getHexString();   // alphaTest low, so a dimmed step still shows them
+    if (tk !== texKey) { texKey = tk; for (const [p, c, neg] of [[el, col.pru, true], [ho, col.car, false]]) { p.mesh.material.map?.dispose(); p.mesh.material.map = signTex(c, neg); p.mesh.material.alphaTest = 0.05; p.mesh.material.needsUpdate = true; } }
+    dispose(groups.static); dispose(groups.bands); dispose(groups.labels);
+    const edges = [0, b.e1, b.e2, xi, xEnd];
+    const layerCol = [col.glass, col.glass, col.cds, cur === 'CTS' ? col.cts : col.czts], ops = [0.14, 0.18, 0.3, 0.16];
+    const hgt = (E_TOP - E_BOT) * SY, yc = Y((E_TOP + E_BOT) / 2);
+    for (let i = 0; i < 4; i++) {
+      const w = (edges[i + 1] - edges[i]) * SX, g = new THREE.BoxGeometry(w, hgt, DZ);
+      const mesh = tag(new THREE.Mesh(g, mat(layerCol[i], ops[i], { depthWrite: false, roughness: 0.15, metalness: 0 })), 'layers', ops[i]);
+      mesh.position.set(X(edges[i]) + w / 2, yc, 0); groups.static.add(mesh);
+      const e = tag(new THREE.LineSegments(new THREE.EdgesGeometry(g), new THREE.LineBasicMaterial({ color: col.ink, transparent: true, opacity: 0.18 })), 'layers', 0.18);
+      e.position.copy(mesh.position); groups.static.add(e);
+    }
+    const mo = tag(new THREE.Mesh(new THREE.BoxGeometry(0.14, hgt, DZ), mat(col.metal, 1, { metalness: 0.85, roughness: 0.3 })), 'layers');
+    mo.position.set(X(xEnd) + 0.07, yc, 0); groups.static.add(mo);
+    // the electric field: the depletion region, where every pair made is collected
+    const fw = Math.max(0.02, (b.xn + b.xp) * SX), field = tag(new THREE.Mesh(new THREE.BoxGeometry(fw, hgt, DZ * 1.01), new THREE.MeshBasicMaterial({ color: col.gold, transparent: true, opacity: 0.1, depthWrite: false, toneMapped: false })), 'field', 0.1);
+    field.position.set(X(xi - b.xn) + fw / 2, yc, 0); groups.static.add(field);
+    const names = [[P.azo.name, P.azo.Eg], [P.izno.name, P.izno.Eg], [P.cds.name, P.cds.Eg], [a.name, a.Eg]];
+    names.forEach(([n, eg], i) => {
+      const xm = X((edges[i] + edges[i + 1]) / 2), yTop = Y(E_TOP) + 0.25 + (3 - i) * 0.5;   // one row per layer: thin layers never collide
+      const s1 = label(C.aspect < 1.1 ? n : `${n}  ${tr('lf.gap')} ${eg.toFixed(2)}${i === 3 && a.grade > 0 ? ` → ${(eg + a.grade).toFixed(2)}` : ''} eV`, 'ink', i === 3 ? 'b' : '', 'layers');   // phones: layer names only, so the labels fit
+      s1.position.set(i === 3 ? X(xi) + 0.15 : xm - 0.1, yTop + 0.25, DZ / 2); groups.labels.add(s1);
+      if (i < 3) groups.labels.add(line(new THREE.Vector3(xm, Y(E_TOP), DZ / 2), new THREE.Vector3(xm, yTop + 0.1, DZ / 2), col.mute, 'layers'));
+    });
+    const sMo = label('Mo', 'ink', '', 'layers'); sMo.position.set(X(xEnd) + 0.2, Y(E_TOP) + 0.5, DZ / 2); groups.labels.add(sMo);
+    const sSun = label(tr('lab.sc.sun'), 'mute', 'b', 'light'); sSun.position.set(X(0) - 3.5, Y(E_TOP) - 0.2, 0); groups.labels.add(sSun);
+    const pts = b.pts;
+    G = { ecX: pts.map(p => p.x), ecE: pts.map(p => p.Ec), evE: pts.map(p => p.Ev), xi, xEnd, EvBulk: pts[pts.length - 1].Ev };
+    // the two band edges: blue where electrons travel, red where holes travel
+    groups.bands.add(tube(pts.map(p => new THREE.Vector3(X(p.x), Y(p.Ec), ZF)), col.pru, 0.06, 'bands', 0.25), tube(pts.map(p => new THREE.Vector3(X(p.x), Y(p.Ev), ZF)), col.car, 0.06, 'bands', 0.25));
+    if (ghost) {                                     // Before/After: the lines before, dashed; the change between them, tinted; how much, at the back
+      groups.bands.add(dashedTube(ghost.map(p => new THREE.Vector3(X(p.x), Y(p.Ec), ZF)), col.pru), dashedTube(ghost.map(p => new THREE.Vector3(X(p.x), Y(p.Ev), ZF)), col.car));
+      const at = (arr, x, k) => { let i = 1; while (i < arr.length - 1 && arr[i].x < x) i++; const a = arr[i - 1], c = arr[i], t = c.x > a.x ? Math.min(1, Math.max(0, (x - a.x) / (c.x - a.x))) : 1; return a[k] + (c[k] - a[k]) * t; };
+      const xs = Array.from({ length: 48 }, (_, j) => xi + (xEnd - xi) * (0.002 + 0.996 * j / 47));
+      for (const [k, c, cn] of [['Ec', col.pru, 'pru'], ['Ev', col.car, 'car']]) {
+        const d = xs.map(x => [at(pts, x, k), at(ghost, x, k)]), dd = d.map(([a, b]) => Math.abs(a - b)), big = Math.max(...dd);
+        if (big < 0.04) continue;                    // a line that barely moved gets neither tint nor number
+        const pos = [];
+        for (let j = 1; j < xs.length; j++) { const x0 = X(xs[j - 1]), x1 = X(xs[j]), [a0, b0] = d[j - 1], [a1, b1] = d[j]; pos.push(x0, Y(a0), ZF, x1, Y(a1), ZF, x0, Y(b0), ZF, x1, Y(a1), ZF, x1, Y(b1), ZF, x0, Y(b0), ZF); }
+        const fill = new THREE.BufferGeometry(); fill.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+        groups.bands.add(tag(new THREE.Mesh(fill, new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.3, side: THREE.DoubleSide, depthWrite: false, toneMapped: false })), 'bands', 0.3));
+        const j = dd[dd.length - 1] >= 0.5 * big ? dd.length - 1 : dd.indexOf(big), [a, b] = d[j];   // the number where the change is: at the back, or where it is largest
+        const lb = label(`${a >= b ? '+' : '−'}${Math.abs(a - b).toFixed(2)} eV`, cn, 'b', 'bands');
+        lb.center.set(1, 0.5); lb.userData.pri = 3; lb.position.set(Math.min(X(xs[j]), X(xEnd) - 0.3), Y((a + b) / 2), ZF); groups.labels.add(lb);
+      }
+    }
+    const sheet2 = (k, c) => {                       // each band edge as a see-through sheet across the cell's depth, edged by its line
+      const pos = []; for (let i = 1; i < pts.length; i++) { const A = pts[i - 1], B = pts[i]; if (B.x - A.x <= 0) continue; pos.push(X(A.x), Y(A[k]), -ZF, X(A.x), Y(A[k]), ZF, X(B.x), Y(B[k]), ZF, X(B.x), Y(B[k]), ZF, X(B.x), Y(B[k]), -ZF, X(A.x), Y(A[k]), -ZF); }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      groups.bands.add(tag(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false, toneMapped: false })), 'bands', 0.16));
+      groups.bands.add(tag(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts.map(p => new THREE.Vector3(X(p.x), Y(p[k]), -ZF))), new THREE.LineBasicMaterial({ color: c, transparent: true, opacity: 0.5 })), 'bands', 0.5));
+    };
+    sheet2('Ec', col.pru); sheet2('Ev', col.car);
+    const pos = [], cols = [], cE = col.pru, cV = col.car;
+    for (let i = 1; i < pts.length; i++) {
+      const A = pts[i - 1], B = pts[i]; if (B.x - A.x <= 0) continue;
+      pos.push(X(A.x), Y(A.Ec), -ZF, X(A.x), Y(A.Ev), -ZF, X(B.x), Y(B.Ec), -ZF, X(B.x), Y(B.Ec), -ZF, X(A.x), Y(A.Ev), -ZF, X(B.x), Y(B.Ev), -ZF);   // the gap, as a backdrop
+      for (const c of [cE, cV, cE, cE, cV, cV]) cols.push(c.r, c.g, c.b);
+    }
+    const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); rg.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
+    groups.bands.add(tag(new THREE.Mesh(rg, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.12, side: THREE.DoubleSide, depthWrite: false, toneMapped: false })), 'bands', 0.12));
+    const fLb = label(tr('lab.sc.field'), 'gold', 'b', 'field');           // just under the hole line, inside the field, so it stays in view
+    fLb.position.set(X(xi) + 0.12, Y(Math.min(b.EvAbs0, evAt(xi + b.xp))) - 0.55, F); groups.labels.add(fLb);
+    // the band gap, drawn as an arrow deep in the absorber
+    const xa = xi + 0.72 * a.d, ea = ecAt(xa), va = evAt(xa), hd = new THREE.ConeGeometry(0.075, 0.18, 14);
+    groups.bands.add(tube([new THREE.Vector3(X(xa), Y(va) + 0.16, F), new THREE.Vector3(X(xa), Y(ea) - 0.16, F)], col.ink, 0.025, 'bands'));
+    for (const [y, rot] of [[Y(ea) - 0.09, 0], [Y(va) + 0.09, Math.PI]]) { const c = tag(new THREE.Mesh(hd, mat(col.ink)), 'bands'); c.position.set(X(xa), y, F); c.rotation.z = rot; groups.bands.add(c); }
+    const gLb = label(tr('lab.sc.gap', fx(ea - va, 2)), 'ink', 'b', 'bands'); gLb.center.set(1, 0.5); gLb.userData.pri = 3; gLb.position.set(X(xa) - 0.16, Y((ea + va) / 2), F); groups.labels.add(gLb);   // left of the arrow, clear of the edge tags
+    // quasi-Fermi levels: the split at the junction is imposed from the terminal result (failure mode 1)
+    const tE = m.S.kT, Gavg = m.gen.Jabs / q / Math.max(a.d, 1e-7), dn = Gavg * m.taueff;
+    const Vbulk = op.light ? Math.min(a.Eg, tE * Math.log1p(dn * (m.S.p0 + dn) / Math.max(m.S.ni2, 1e-300))) : 0;
+    const efn = [[0, 0], [xi, 0], [xi, b.EFnJ], [xi + b.xp, b.EFnJ]];
+    for (let k = 1; k <= 24; k++) { const u = b.xp + (a.d - b.xp) * k / 24; efn.push([xi + u, b.EFp + Vbulk + (b.split - Vbulk) * Math.exp(-(u - b.xp) / Math.max(m.Leff, 1e-9))]); }
+    dashes(dashN, efn, col.pru); dashes(dashP, [[xi, b.EFp], [xEnd, b.EFp]], col.car);
+    // every bulk defect level as a dotted line at its E_t, dot density from N_t; interface states as a sheet
+    dots.n = 0;
+    G.lev = b.levels.map(lv => ({ xs: lv.map(p => p.x), es: lv.map(p => p.E) }));
+    b.levels.forEach((lv, k) => {
+      if (lv.length < 2) return;
+      const n = Math.round(Math.min(70, Math.max(5, 6 + 9 * (Math.log10(P.defects[k].Nt) - 12)))), x0 = lv[0].x, x1 = lv[lv.length - 1].x;
+      for (let j = 0; j < n && dots.n < dots.max; j++) { const x = x0 + (x1 - x0) * (j + 0.5) / n; dots.a[dots.n++] = { x: X(x), y: Y(levAt(k, x)), z: 0.6 * ((j % 3) - 1) }; }   // the same dots, spread over three depths
+    });
+    putStatic(dots, col.gold);
+    const shI = Math.max(m.shareAtVoc.i, Mo.jn.if), nS = Math.round(Math.min(240, Math.max(4, 12 + 30 * (Math.log10(P.iface.Nit) - 8))));
+    sheet.n = 0; const y0 = Math.min(b.EvAbs0, b.EcAbs0), y1 = Math.max(b.EcCdS0, b.EcAbs0);
+    let s = 7; const rnd = () => ((s = s * 16807 % 2147483647) / 2147483647);
+    for (let k = 0; k < nS; k++) sheet.a[sheet.n++] = { x: X(xi), y: Y(y0 + (y1 - y0) * rnd()), z: (rnd() - 0.5) * DZ * 0.95 };
+    sheet.mesh.userData.base = 0.2 + 0.8 * Math.min(1, shI * 1.2); putStatic(sheet, col.car);
+    const dEc = m.S.dEc;
+    if (Math.abs(dEc) > 0.005) {
+      const c = dEc > 0 ? col.gold : col.car, cn = dEc > 0 ? 'gold' : 'car';
+      groups.bands.add(tube([new THREE.Vector3(X(xi), Y(b.EcAbs0), F), new THREE.Vector3(X(xi), Y(b.EcCdS0), F)], c, 0.03, 'bands'));
+      const lb = label(tr('sc.dec', { sign: dEc > 0 ? '+' : '−', v: Math.abs(dEc).toFixed(2), kind: dEc > 0 ? (dEc > 0.4 ? 'big' : 'spike') : 'cliff' }), cn, 'b', 'bands'); lb.userData.pri = 3;
+      const nar = C.aspect < 1.1, ly = Y(Math.max(b.EcAbs0, b.EcCdS0)) + (nar ? 2.1 : 1.55), lx = X(xi) + (nar ? 0.3 : -0.2);
+      lb.center.set(nar ? 0 : 1, 0.5); lb.position.set(lx, ly, F); groups.labels.add(lb);
+      groups.labels.add(line(new THREE.Vector3(lx, ly - 0.2, F), new THREE.Vector3(X(xi), Y(Math.max(b.EcAbs0, b.EcCdS0)) + 0.05, F), c, 'bands'));
+    }
+    const atVoc = op.light && m.JL > 0 && Math.abs(op.V - Mo.term.Voc) < 0.004;
+    const xq = X(xi + Math.max(b.xp, 2e-6) * 0.5);
+    if (Math.abs(b.split) > 0.01) {
+      groups.bands.add(tube([new THREE.Vector3(xq, Y(b.EFp), F), new THREE.Vector3(xq, Y(b.EFnJ), F)], atVoc ? col.pru : col.mute, atVoc ? 0.04 : 0.024, 'qfl'));
+      const lq = label(tr('sc.split', { voc: atVoc, v: b.split.toFixed(3) }), atVoc ? 'pru' : 'mute', 'b', 'qfl'); lq.userData.pri = 3;
+      const qx = xq + (C.aspect < 1.1 ? 0.45 : 0.6), qy = Y(Math.max(...pts.filter(p => p.li === 3).map(p => p.Ec))) + (C.aspect < 1.1 ? 1.25 : 0.75), my = Y((b.EFp + b.EFnJ) / 2);
+      lq.position.set(qx, qy, F); groups.labels.add(lq);
+      groups.labels.add(line(new THREE.Vector3(xq + 0.03, my, F), new THREE.Vector3(qx - 0.05, qy - 0.1, F), atVoc ? col.pru : col.mute, 'qfl'));
+    }
+    const xl = X(xEnd) + 0.42, last = pts[pts.length - 1], mid = (last.Ec + last.Ev) / 2, live = b.levels.map((l, k) => [k, l]).filter(([, l]) => l.length > 1);
+    const deep = live.reduce((bst, [k, l]) => (!bst || Math.abs(l[l.length - 1].E - mid) < Math.abs(bst[1][bst[1].length - 1].E - mid) ? [k, l] : bst), null);
+    const tags = [['E_{c}', last.Ec, 'pru', 'bands'], ['E_{v}', last.Ev, 'car', 'bands'], ['E_{Fn}', efn[efn.length - 1][1], 'pru', 'qfl'], ['E_{Fp}', b.EFp, 'car', 'qfl']];
+    if (deep) tags.push([tr('sc.levels', live.length), deep[1][deep[1].length - 1].E, 'gold', 'defects']);
+    tags.sort((u, v) => v[1] - u[1]).reduce((prevY, [t, E, c, g]) => { const yy = Math.min(Y(E), prevY - 0.42); const sp = label(t, c, 'b', g); sp.position.set(xl, yy, 0); groups.labels.add(sp); return yy; }, 1e9);
+    for (const p of [el, ho]) { let j = 0; for (let i = 0; i < p.n; i++) if (p.a[i].x <= xEnd) p.a[j++] = p.a[i]; p.n = j; }
+    const nar = cv.clientWidth < 640, fr = `${P.azo.name}, ${P.izno.name}`;   // narrow pictures: layer names only, so the labels fit
+    rc.build([0, b.e1, b.e2, xi, xEnd], { front: nar ? fr : tr('rc.front', fr), cds: tr('rc.cds', P.cds.name), abs: nar ? a.name : tr('rc.abs', a.name), mo: nar ? 'Mo' : tr('rc.mo'), glass: tr(nar ? 'rc.glassS' : 'rc.glass'), sun: tr('rc.sun'), bulb: tr('rc.bulb') },
+      (cur === 'CTS' ? col.cts : col.czts).clone().lerp(new THREE.Color(0x15151a), 0.8));
+    Gm = Mo;
+    focus(); applyView();
+    if (!viewSet) { goTo(focusStep, true); viewSet = true; }
+  }
+  let Gm = null, viewSet = false;
+  function dashes(p, poly, color) {
+    p.n = 0;
+    for (let i = 1; i < poly.length; i++) {
+      const A = new THREE.Vector3(X(poly[i - 1][0]), Y(poly[i - 1][1]), ZF + 0.02), B = new THREE.Vector3(X(poly[i][0]), Y(poly[i][1]), ZF + 0.02);
+      const L = A.distanceTo(B); if (L < 1e-4) continue;
+      const dir = B.clone().sub(A).normalize(), ang = Math.atan2(dir.y, dir.x);
+      for (let s = 0.1; s < L && p.n < p.max; s += 0.32) { const c = A.clone().addScaledVector(dir, s); p.a[p.n++] = { x: c.x, y: c.y, z: c.z, rz: ang }; }
+    }
+    putStatic(p, color);
+  }
+  function putStatic(p, color) {
+    for (let i = 0; i < p.n; i++) { const o = p.a[i]; dummy.position.set(o.x, o.y, o.z); dummy.rotation.set(0, 0, o.rz || 0); dummy.scale.set(1, 1, 1); dummy.updateMatrix(); p.mesh.setMatrixAt(i, dummy.matrix); p.mesh.setColorAt(i, color); }
+    p.mesh.count = p.n; p.mesh.instanceMatrix.needsUpdate = true; if (p.mesh.instanceColor) p.mesh.instanceColor.needsUpdate = true;
+  }
+
+  // ---------------- photons and carriers (their fates come from the same formulas as the numbers)
+  const spectral = l => {
+    let r = 0, g = 0, b = 0, f = 1;
+    if (l < 380) { r = .5; g = .25; b = .85; } else if (l < 440) { r = (440 - l) / 60; b = 1; } else if (l < 490) { g = (l - 440) / 50; b = 1; }
+    else if (l < 510) { g = 1; b = (510 - l) / 20; } else if (l < 580) { r = (l - 510) / 70; g = 1; } else if (l < 645) { r = 1; g = (645 - l) / 65; }
+    else if (l <= 780) r = 1; else { const t = Math.min(1, (l - 780) / 620); r = .8 - .35 * t; g = .15 + .15 * t; b = .15 + .2 * t; }
+    if (l >= 380 && l < 420) f = .45 + .55 * (l - 380) / 40; else if (l > 700 && l <= 780) f = .5 + .5 * (780 - l) / 80;
+    return new THREE.Color(r * f, g * f, b * f);
+  };
+  let spawnAcc = 0;
+  function emit() {                                  // one photon: Beer-Lambert sampled stop, from the same tables as J_L
+    const s = pickPhoton(Gm.m.gen, [P.azo.d, P.izno.d, P.cds.d]);
+    if (!s) return;
+    const { bn, stop, xc } = s;
+    add(ph, { x: X(0) - 3 - Math.random() * 0.5, y: Y(G.EvBulk + bn.E), z: (Math.random() - 0.5) * 1.8, u: (Math.random() - 0.5) * 10.4, tx: stop < 4 ? X(xc) : X(G.xEnd), xc, stop, E: bn.E, c: spectral(bn.lam + (Math.random() - 0.5) * 19.6) });
+  }
+  function absorb(p) {
+    // lost in a front layer, or at the Mo: light that crosses the absorber stops at the back contact
+    if (p.stop !== 3) { add(fl, { x: p.tx, y: p.y, z: p.z, d: p.stop < 4 ? p.xc : G.xEnd, u: p.u, c: col.mute, t: 0, life: 0.45, s: 0.1 }); return; }
+    const xc = p.xc;
+    add(ex, { x: p.tx, y0: Y(evAt(xc)), y1: p.y, z: p.z, c: p.c, t: 0, life: 0.35 });
+    add(fl, { d: xc, u: p.u, z: p.z, c: p.c, t: 0, life: 0.45, s: 0.16, only: 'real' });   // the pair being made, in the real cell
+    const { fate, xd, lvl } = pickFate(Gm, xc);      // collected, or lost: where, and at which defect level
+    const tgtE = fate === 'coll' ? 0 : xd, tgtH = fate === 'coll' ? G.xEnd : xd;
+    add(el, { x: xc, z: p.z, u: p.u, vu: (Math.random() - 0.5) * 0.5, yo: p.y, t: 0, tx: tgtE, f: fate, dwell: 0, lvl });
+    add(ho, { x: xc, z: p.z, u: p.u, vu: (Math.random() - 0.5) * 0.5, t: 0, tx: tgtH, f: fate });
+  }
+  function speed(mu, x) {                            // drift exaggerated, thermal motion suppressed (failure mode 4)
+    const Ef = Gm.b.field(x), v = 1.6 * Math.sqrt(mu / 100) + 3.0 * (mu * Ef) / (100 * 5e4);
+    return Math.min(7.5, Math.max(0.2, v));
+  }
+  function step(h) {
+    if (!Gm) return;
+    if (op.light && Gm.m.gen.Jtot > 0) { spawnAcc += Math.min(140, 26 * op.X) * h; while (spawnAcc >= 1) { emit(); spawnAcc--; } }
+    let j = 0;
+    for (let i = 0; i < ph.n; i++) { const p = ph.a[i]; p.x += 9 * h; if (p.x >= p.tx) absorb(p); else ph.a[j++] = p; }
+    ph.n = j;
+    const { m, st, b } = Gm, Vb = st.Vb || 0, spike = m.S.dEc > 0.05;
+    j = 0;
+    for (let i = 0; i < el.n; i++) {
+      const c = el.a[i]; c.t += h; c.u = Math.max(-5.6, Math.min(5.6, c.u + c.vu * h));
+      if (c.dwell > 0) { c.dwell -= h; el.a[j++] = c; continue; }
+      const v = (c.x < G.xi - b.xn ? 3.5 : speed(Math.max(P.abs.mun, 3), c.x)) / SX, nx = c.x - v * h;
+      if (spike && c.f === 'coll' && c.x >= G.xi && nx < G.xi && !c.held) { c.held = true; c.dwell = Math.min(2.5, Vb / 0.08); c.x = G.xi + 1e-9; el.a[j++] = c; continue; }
+      c.x = nx;
+      if (c.f === 'coll' ? c.x <= 0 : c.x <= c.tx) {
+        if (c.f !== 'coll') add(fl, { x: X(c.tx), y: Y(c.f === 'if' ? (Gm.b.EvAbs0 + Math.max(Gm.b.EcAbs0, Gm.b.EcCdS0)) / 2 : levAt(c.lvl, c.tx)), z: c.z, d: c.f === 'if' ? G.xi : c.tx, u: c.u, c: c.f === 'if' ? col.car : col.gold, t: 0, life: 0.6, s: 0.17 });
+        continue;
+      }
+      el.a[j++] = c;
+    }
+    el.n = j;
+    j = 0;
+    for (let i = 0; i < ho.n; i++) {
+      const c = ho.a[i], dir = Math.sign(c.tx - c.x) || 1, v = speed(Math.max(P.abs.mup, 1), c.x) / SX;
+      c.u = Math.max(-5.6, Math.min(5.6, c.u + c.vu * h));
+      c.x += dir * v * h;
+      if ((dir > 0 && c.x >= c.tx) || (dir < 0 && c.x <= c.tx)) continue;
+      ho.a[j++] = c;
+    }
+    ho.n = j;
+    for (const p of [fl, ex]) { j = 0; for (let i = 0; i < p.n; i++) { const f = p.a[i]; f.t += h; if (f.t < f.life) p.a[j++] = f; } p.n = j; }
+  }
+  function draw() {
+    const qn = C.quaternion, real = view === 'real', here = real ? 'real' : 'energy';
+    const put = (p, set, color) => {
+      for (let i = 0; i < p.n; i++) { set(p.a[i]); dummy.updateMatrix(); p.mesh.setMatrixAt(i, dummy.matrix); p.mesh.setColorAt(i, p.a[i].c || color); }
+      p.mesh.count = p.n; p.mesh.instanceMatrix.needsUpdate = true; if (p.mesh.instanceColor) p.mesh.instanceColor.needsUpdate = true;
+    };
+    const big = real ? 1.6 : 1;                      // the real cell is seen from farther away
+    put(ph, o => { if (real) { rc.at(o.u, (o.x - X(0)) / SX, o.z, dummy.position); dummy.rotation.set(0, 0, -Math.PI / 2); } else { dummy.position.set(o.x, o.y, o.z); dummy.rotation.set(0, 0, 0); } dummy.scale.set(big, big, big); });
+    put(el, o => { if (real) rc.at(o.u, o.x, o.z, dummy.position); else { const y = Y(ecAt(o.x)), k = Math.min(1, o.t / 0.3); dummy.position.set(X(o.x), o.yo + (y - o.yo) * k, o.z); } dummy.quaternion.copy(qn); dummy.scale.set(big, big, big); }, WHITE);
+    put(ho, o => { if (real) rc.at(o.u, o.x, o.z, dummy.position); else dummy.position.set(X(o.x), Y(evAt(o.x)), o.z); dummy.quaternion.copy(qn); dummy.scale.set(big, big, big); }, WHITE);
+    put(fl, o => {                                   // a flash belongs to one view or to both (only)
+      if (o.only && o.only !== here) { dummy.position.set(0, -1e3, 0); dummy.scale.set(1e-4, 1e-4, 1e-4); return; }
+      const k = o.t / o.life, s = o.s * Math.sin(Math.PI * Math.min(1, k * 1.15));
+      if (real) rc.at(o.u, o.d, o.z, dummy.position); else dummy.position.set(o.x, o.y, o.z);
+      dummy.rotation.set(0, 0, 0); dummy.scale.set(s * big, s * big, s * big);
+    });
+    halo.n = 0;                                      // soft glows: behind each photon, and each flash as it swells
+    for (let i = 0; i < ph.n && halo.n < halo.max; i++) { const o = ph.a[i]; if (real) rc.at(o.u, (o.x - X(0)) / SX, o.z, gv); else gv.set(o.x, o.y, o.z); halo.a[halo.n++] = { x: gv.x, y: gv.y, z: gv.z, s: 0.5 * big, c: o.c }; }
+    for (let i = 0; i < fl.n && halo.n < halo.max; i++) { const o = fl.a[i]; if (o.only && o.only !== here) continue; const s = 3 * big * o.s * Math.sin(Math.PI * Math.min(1, o.t / o.life * 1.15)); if (real) rc.at(o.u, o.d, o.z, gv); else gv.set(o.x, o.y, o.z); halo.a[halo.n++] = { x: gv.x, y: gv.y, z: gv.z, s, c: o.c }; }
+    put(halo, o => { dummy.position.set(o.x, o.y, o.z); dummy.quaternion.copy(qn); dummy.scale.set(o.s, o.s, o.s); });
+    put(ex, o => { const k = 1 - o.t / o.life; dummy.position.set(o.x, (o.y0 + o.y1) / 2, o.z); dummy.rotation.set(0, 0, 0); dummy.scale.set(k, Math.max(0.01, o.y1 - o.y0), k); });
+    R.render(S, C); LR.render(S, C);
+  }
+  function homeView() {                              // the default framing, unchanged from before
+    const xs = G ? X(G.xEnd) : 10, x0 = X(0) - 3, len = xs - x0;
+    if (C.aspect < 1.1) { const xj = G ? X(G.xi) : 0, t = new THREE.Vector3(xj + 3.2, Y(0.55), 0); return [t, new THREE.Vector3(xj - 6.5, t.y + 3.4, 10.5)]; }
+    const t = new THREE.Vector3((x0 + xs) / 2 + len * 0.06, Y(0.6), 0), dist = Math.max(15, len * 1.32, len * 0.62 / (Math.tan(THREE.MathUtils.degToRad(C.fov / 2)) * C.aspect));
+    return [t, new THREE.Vector3(t.x - len * 0.1, t.y + dist * 0.28, dist)];
+  }
+  // the guided camera: [target x, target energy (eV), width that must fit] for steps 1-5, looked at from slightly left and above
+  const DIR = new THREE.Vector3(-0.18, 0.32, 1).normalize(), reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const VIEW = [null, g => [(X(0) + X(g.xi)) / 2 + 0.8, 0.8, X(g.xi) - X(0) + 4.5], g => [X(g.xi) + 1.3, 0.15, 5], g => [X(g.xi) + 0.3, 0.2, 4.6], g => [(X(g.xi) + X(g.xEnd)) / 2 + 0.6, -0.15, 5], g => [(X(g.xi) + X(g.xEnd)) / 2, 0, 5]];
+  VIEW.abs = g => [(X(g.xi) + X(g.xEnd)) / 2 + 0.2, (g.ecE[g.ecE.length - 1] + g.EvBulk) / 2, X(g.xEnd) - X(g.xi) + 2.4];   // Before/After: the whole absorber
+  let fly = null;
+  function goTo(s, now = false) {
+    if (!G) return;
+    let t1, p1;
+    if (view === 'real') [t1, p1] = rc.home(C, s === 1 ? 'top' : 'all');
+    else if (!s) [t1, p1] = homeView();
+    else {
+      const [tx, E, W] = (ghost && s >= 2 ? VIEW.abs : VIEW[s])(G), tan = Math.tan(THREE.MathUtils.degToRad(C.fov / 2)), d = 1.15 * Math.max(W / (2 * tan * C.aspect), 3.4 / (2 * tan));
+      t1 = new THREE.Vector3(tx, Y(E), 0); p1 = t1.clone().addScaledVector(DIR, d);
+    }
+    moved = false;
+    if (now || reduce) { ctl.target.copy(t1); C.position.copy(p1); ctl.update(); fly = null; return; }
+    fly = { t: 0, t0: ctl.target.clone(), p0: C.position.clone(), t1, p1 };
+  }
+  function applyView() {
+    const real = view === 'real';
+    rc.group.visible = real;
+    for (const g of [groups.static, groups.bands, groups.labels]) g.visible = !real;
+    for (const p of [dashN, dashP, dots, sheet, ex]) p.mesh.visible = !real;
+    groups.labels.traverse(o => { if (o.isCSS2DObject) o.visible = !real; });   // three.js r160 hides an HTML label only by its own flag
+    rc.labels.traverse(o => { if (o.isCSS2DObject) o.visible = real; });
+    document.documentElement.dataset.v = view;
+    for (const bt of document.querySelectorAll('.viewsw button')) bt.setAttribute('aria-pressed', bt.dataset.v === view);
+    cv.dataset.ta = real ? 'ariaReal' : 'lab.ariaStage'; cv.setAttribute('aria-label', tr(cv.dataset.ta));
+  }
+  let dip = 0;
+  function setView(v) {                              // true when the view changes (the camera then moves with it)
+    if (v === view) return false;
+    const go = () => { view = v; applyView(); moved = false; goTo(focusStep, true); };
+    if (reduce) { go(); return true; }
+    clearTimeout(dip); cv.style.opacity = '0'; LR.domElement.style.opacity = '0';
+    dip = setTimeout(() => { go(); cv.style.opacity = ''; LR.domElement.style.opacity = ''; }, 160);
+    return true;
+  }
+  for (const bt of document.querySelectorAll('.viewsw button')) bt.onclick = () => setView(bt.dataset.v);
+  let before = view;                                 // the view to come back to after the tour
+  const tour = makeTour(THREE, { rc, C, ctl, fig, tr, col, model: () => Gm, tex: () => [el.mesh.material.map, ho.mesh.material.map],
+    enter: () => { before = view; fly = null; view = 'real'; applyView(); focus(); },
+    leave: keep => { focus(); if (!keep && !setView(before)) goTo(focusStep); } });
+  let lastDc = 0;
+  function tidyLabels() {                            // a label that would cover a more important one, a button or the edge fades out
+    const grp = view === 'real' ? rc.labels : groups.labels, items = [];
+    grp.traverse(o => { if (o.isCSS2DObject && o.visible && o.element.style.display !== 'none') items.push(o); });
+    const pri = o => (o.userData.pri ?? 1) - (o.element.classList.contains('dim') ? 10 : 0);
+    items.sort((a, b) => pri(b) - pri(a));
+    const sr = fig.getBoundingClientRect(), box = r => ({ x: r.x, y: r.y, w: r.width, h: r.height });
+    const rect = el => { const r = el.getBoundingClientRect(); return r.x >= sr.x && r.y >= sr.y && r.right <= sr.right && r.bottom <= sr.bottom ? box(r) : null; };
+    const blocked = ['.figbar', '.viewsw', '#chip', '.tourbtn', '.tourcap', '.tourbar'].map(q => fig.querySelector(q)).filter(Boolean).map(e => box(e.getBoundingClientRect())).filter(b => b.w > 0);
+    const show = declutter(items.map(o => ({ r: rect(o.element) })), blocked);
+    items.forEach((o, i) => o.element.classList.toggle('hid', !show[i]));
+  }
+  function size() { const Wd = fig.clientWidth, H = fig.clientHeight; R.setSize(Wd, H, false); LR.setSize(Wd, H); C.aspect = Wd / H; C.updateProjectionMatrix(); if (tour.active()) tour.refit(); else if (G && !moved) goTo(focusStep, true); }
+  let moved = false; ctl.addEventListener('start', () => { moved = true; fly = null; });
+  new ResizeObserver(size).observe(fig);
+  $('view').onclick = () => goTo(focusStep, true);
+  const recolour = () => { if (M) update(M); };
+  new MutationObserver(recolour).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', recolour);
+  let last = performance.now();
+  let playing = !reduce;
+  const relabel = () => { $('play').textContent = tr(playing ? 'pause' : 'play'); tour.relabel(); };
+  relabel();
+  $('play').onclick = () => { playing = !playing; relabel(); };
+  function loop(now) {
+    const h = Math.min(0.05, (now - last) / 1000); last = now; if (playing) step(h);
+    if (fly) { fly.t = Math.min(1, fly.t + h / 0.8); const e = fly.t < 0.5 ? 4 * fly.t ** 3 : 1 - (-2 * fly.t + 2) ** 3 / 2; ctl.target.lerpVectors(fly.t0, fly.t1, e); C.position.lerpVectors(fly.p0, fly.p1, e); if (fly.t >= 1) fly = null; }
+    tour.tick(h); rc.tick(playing ? h : 0, Gm ? Math.max(0, Gm.st.J) * 1e3 : 0, op.V);
+    ctl.update(); draw();
+    if (now - lastDc > 100) { lastDc = now; tidyLabels(); }
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+  window.__labCam = () => C.position.toArray().map(v => +v.toFixed(2));   // read by walk_test.py
+  window.__view = () => view; window.__bulb = () => rc.level(); window.__tour = tour.scene;   // read by view_test.py
+  window.__ghost = () => groups.bands.children.filter(o => o.userData.dash).length;
+  window.__backInView = () => { if (!G) return false; const v = new THREE.Vector3(X(G.xEnd), Y(G.EvBulk), 0).project(C); return Math.abs(v.x) <= 1 && Math.abs(v.y) <= 1; };
+  return { update, relabel, focus, goTo, setView, tour, compare: pts => { ghost = pts; }, refit: () => { viewSet = false; moved = false; }, prewarm: s => { for (let i = 0; i < s * 60; i++) step(1 / 60); } };
+}
+
+// ------------------------------------------------------------------ boot: CZTS at its maximum-power point, all steps shown
+applyLang();
+const OTHER = { explorer: 'https://claude.ai/artifact/VoKbgEyVm7H12qHxkKMxj1', lab: 'https://claude.ai/artifact/DeZXYeBrsP4MAD58dtJKkz' };
+if (!/github\.io$/.test(location.hostname)) Object.assign($('toExp'), { href: OTHER.explorer, target: '_blank', rel: 'noopener' });
+loadPreset('CZTS');
+setStep(0);
+recompute();
+scene && scene.prewarm(2.5);
+window.__appReady = true;
+
+</script>
+<script>setTimeout(function(){if(!window.__appReady){var f=document.getElementById('fig');if(f&&!f.querySelector('.msg'))f.insertAdjacentHTML('beforeend','<p class="msg">'+(/^ja/.test(document.documentElement.lang||navigator.language||'')?'3D表示を読み込めませんでした。インターネット接続を確認して、ページを再読み込みしてください。':'The 3D view could not load. Check your internet connection and reload the page.')+'</p>');}},8000);</script>
+</body>
+</html>
