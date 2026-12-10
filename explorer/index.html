@@ -1296,6 +1296,7 @@ function makeScene() {
     });
     const sMo = label('Mo', col.ink, 0.42); sMo.position.set(X(xEnd) + 0.2, Y(E_TOP) + 0.5, DZ / 2); groups.labels.add(sMo);
     const pts = b.pts;
+    const G0 = G;                                   // the cell before this rebuild
     G = { ecX: pts.map(p => p.x), ecE: pts.map(p => p.Ec), evE: pts.map(p => p.Ev), xi, xEnd, EvBulk: pts[pts.length - 1].Ev };
     groups.bands.add(tube(pts.map(p => new THREE.Vector3(X(p.x), Y(p.Ec), ZF)), col.pru, 0.05), tube(pts.map(p => new THREE.Vector3(X(p.x), Y(p.Ev), ZF)), col.car, 0.05));   // lecture colours: E_c blue, E_v red
     const sheet2 = (k, c) => {                       // each band edge as a see-through sheet across the cell's depth, edged by its line
@@ -1353,7 +1354,11 @@ function makeScene() {
     const tags = [['E_{c}', last.Ec, col.pru], ['E_{v}', last.Ev, col.car], ['E_{Fn}', efn[efn.length - 1][1], col.pru], ['E_{Fp}', b.EFp, col.car]];
     if (deep) tags.push([tr('sc.levels', live.length), deep[1][deep[1].length - 1].E, col.gold]);
     tags.sort((u, v) => v[1] - u[1]).reduce((prevY, [t, E, c]) => { const yy = Math.min(Y(E), prevY - 0.48); const sp = label(t, c, 0.42, 700, true); sp.position.set(xl, yy, 0); groups.labels.add(sp); return yy; }, 1e9);
-    for (const p of [el, ho]) { let j = 0; for (let i = 0; i < p.n; i++) if (p.a[i].x <= xEnd) p.a[j++] = p.a[i]; p.n = j; }
+    if (G0 && (G0.xi !== xi || G0.xEnd !== xEnd)) {  // a new cell or thickness: what is in flight keeps its place in its layer, so nothing outlives the old back contact
+      const map = x => x <= G0.xi ? x * xi / G0.xi : xi + (x - G0.xi) * (xEnd - xi) / (G0.xEnd - G0.xi);
+      for (const p of [el, ho]) for (let i = 0; i < p.n; i++) { const c = p.a[i]; c.x = map(c.x); c.tx = map(c.tx); }
+      for (let i = 0; i < ph.n; i++) { const p = ph.a[i]; if (Number.isFinite(p.xc)) p.xc = map(p.xc); p.tx = p.stop < 4 ? X(p.xc) : X(xEnd); }
+    }
     const nar = cv.clientWidth < 640, fr = `${P.azo.name}, ${P.izno.name}`;   // narrow pictures: layer names only, so the labels fit
     rc.build([0, b.e1, b.e2, xi, xEnd], { front: nar ? fr : tr('rc.front', fr), cds: tr('rc.cds', P.cds.name), abs: nar ? a.name : tr('rc.abs', a.name), mo: nar ? 'Mo' : tr('rc.mo'), glass: tr(nar ? 'rc.glassS' : 'rc.glass'), sun: tr('rc.sun'), bulb: tr('rc.bulb') },
       (cur === 'CTS' ? col.cts : col.czts).clone().lerp(new THREE.Color(0x15151a), 0.8));
@@ -1536,6 +1541,7 @@ function makeScene() {
   relabel();
   $('play').onclick = () => { playing = !playing; relabel(); };
   function loop(now) { const h = Math.min(0.05, (now - last) / 1000); last = now; if (playing) step(h); tour.tick(h); rc.tick(playing ? h : 0, Gm ? Math.max(0, Gm.st.J) * 1e3 : 0, op.V); ctl.update(); draw(); if (now - lastDc > 100) { lastDc = now; tidyLabels(); } requestAnimationFrame(loop); }
+  window.__carriers = () => G && { xEnd: G.xEnd, far: Math.max(0, ...el.a.slice(0, el.n).map(c => c.x), ...ho.a.slice(0, ho.n).flatMap(c => [c.x, c.tx]), ...ph.a.slice(0, ph.n).filter(p => p.stop === 3).map(p => p.xc)) };   // read by view_test.py: the deepest carrier, hole target or absorbed photon
   window.__view = () => view; window.__bulb = () => rc.level(); window.__tour = tour.scene;   // read by view_test.py
   requestAnimationFrame(loop);
   return { update, relabel, refit: () => { viewSet = false; moved = false; }, prewarm: s => { for (let i = 0; i < s * 60; i++) step(1 / 60); } };
