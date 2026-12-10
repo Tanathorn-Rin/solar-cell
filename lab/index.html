@@ -628,6 +628,7 @@ function makeScene() {
     const sMo = label('Mo', 'ink', '', 'layers'); sMo.position.set(X(xEnd) + 0.2, Y(E_TOP) + 0.5, DZ / 2); groups.labels.add(sMo);
     const sSun = label(tr('lab.sc.sun'), 'mute', 'b', 'light'); sSun.position.set(X(0) - 3.5, Y(E_TOP) - 0.2, 0); groups.labels.add(sSun);
     const pts = b.pts;
+    const G0 = G;                                   // the cell before this rebuild
     G = { ecX: pts.map(p => p.x), ecE: pts.map(p => p.Ec), evE: pts.map(p => p.Ev), xi, xEnd, EvBulk: pts[pts.length - 1].Ev };
     // the two band edges: blue where electrons travel, red where holes travel
     groups.bands.add(tube(pts.map(p => new THREE.Vector3(X(p.x), Y(p.Ec), ZF)), col.pru, 0.06, 'bands', 0.25), tube(pts.map(p => new THREE.Vector3(X(p.x), Y(p.Ev), ZF)), col.car, 0.06, 'bands', 0.25));
@@ -712,7 +713,11 @@ function makeScene() {
     const tags = [['E_{c}', last.Ec, 'pru', 'bands'], ['E_{v}', last.Ev, 'car', 'bands'], ['E_{Fn}', efn[efn.length - 1][1], 'pru', 'qfl'], ['E_{Fp}', b.EFp, 'car', 'qfl']];
     if (deep) tags.push([tr('sc.levels', live.length), deep[1][deep[1].length - 1].E, 'gold', 'defects']);
     tags.sort((u, v) => v[1] - u[1]).reduce((prevY, [t, E, c, g]) => { const yy = Math.min(Y(E), prevY - 0.42); const sp = label(t, c, 'b', g); sp.position.set(xl, yy, 0); groups.labels.add(sp); return yy; }, 1e9);
-    for (const p of [el, ho]) { let j = 0; for (let i = 0; i < p.n; i++) if (p.a[i].x <= xEnd) p.a[j++] = p.a[i]; p.n = j; }
+    if (G0 && (G0.xi !== xi || G0.xEnd !== xEnd)) {  // a new cell or thickness: what is in flight keeps its place in its layer, so nothing outlives the old back contact
+      const map = x => x <= G0.xi ? x * xi / G0.xi : xi + (x - G0.xi) * (xEnd - xi) / (G0.xEnd - G0.xi);
+      for (const p of [el, ho]) for (let i = 0; i < p.n; i++) { const c = p.a[i]; c.x = map(c.x); c.tx = map(c.tx); }
+      for (let i = 0; i < ph.n; i++) { const p = ph.a[i]; if (Number.isFinite(p.xc)) p.xc = map(p.xc); p.tx = p.stop < 4 ? X(p.xc) : X(xEnd); }
+    }
     const nar = cv.clientWidth < 640, fr = `${P.azo.name}, ${P.izno.name}`;   // narrow pictures: layer names only, so the labels fit
     rc.build([0, b.e1, b.e2, xi, xEnd], { front: nar ? fr : tr('rc.front', fr), cds: tr('rc.cds', P.cds.name), abs: nar ? a.name : tr('rc.abs', a.name), mo: nar ? 'Mo' : tr('rc.mo'), glass: tr(nar ? 'rc.glassS' : 'rc.glass'), sun: tr('rc.sun'), bulb: tr('rc.bulb') },
       (cur === 'CTS' ? col.cts : col.czts).clone().lerp(new THREE.Color(0x15151a), 0.8));
@@ -906,6 +911,7 @@ function makeScene() {
   requestAnimationFrame(loop);
   window.__labCam = () => C.position.toArray().map(v => +v.toFixed(2));   // read by walk_test.py
   window.__view = () => view; window.__bulb = () => rc.level(); window.__tour = tour.scene;   // read by view_test.py
+  window.__carriers = () => G && { xEnd: G.xEnd, far: Math.max(0, ...el.a.slice(0, el.n).map(c => c.x), ...ho.a.slice(0, ho.n).flatMap(c => [c.x, c.tx]), ...ph.a.slice(0, ph.n).filter(p => p.stop === 3).map(p => p.xc)) };   // read by view_test.py: the deepest carrier, hole target or absorbed photon
   window.__ghost = () => groups.bands.children.filter(o => o.userData.dash).length;
   window.__backInView = () => { if (!G) return false; const v = new THREE.Vector3(X(G.xEnd), Y(G.EvBulk), 0).project(C); return Math.abs(v.x) <= 1 && Math.abs(v.y) <= 1; };
   return { update, relabel, focus, goTo, setView, tour, compare: pts => { ghost = pts; }, refit: () => { viewSet = false; moved = false; }, prewarm: s => { for (let i = 0; i < s * 60; i++) step(1 / 60); } };
